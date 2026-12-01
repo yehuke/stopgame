@@ -627,18 +627,6 @@ public class GameController : MonoBehaviour
         playerVis.localScale = new Vector3(facingLeft ? -1f : 1f, 1f, 1f);
         if (guardT.gameObject.activeSelf)
             guardVis.localPosition = new Vector3(0, Mathf.Abs(Mathf.Sin(Time.time * 9f)) * 0.06f, 0);
-        Obj near = panel == null ? Nearest() : null;
-        for (int i = 0; i < objs.Count; i++)
-        {
-            Obj o = objs[i];
-            bool on = o.active() && panel == null;
-            if (o.outline != null)
-            {
-                o.outline.gameObject.SetActive(on);
-                if (on) o.outline.color = new Color(1f, 1f, 1f, o == near ? 1f : 0.55f);
-            }
-            if (o.frame != null) o.frame.SetActive(on);
-        }
     }
 
     void UpdateCamera()
