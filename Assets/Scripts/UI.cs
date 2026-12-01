@@ -1,0 +1,107 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+// OnGUI 기반 간단 UI 도우미 (한글 폰트는 OS 폰트를 사용)
+public static class UI
+{
+    static Font font;
+    static Texture2D px;
+    static readonly Dictionary<string, GUIStyle> cache = new Dictionary<string, GUIStyle>();
+
+    public static readonly Color Yellow = new Color(0.98f, 0.82f, 0.25f);
+    public static readonly Color Navy = new Color(0.06f, 0.07f, 0.16f, 0.97f);
+    public static readonly Color Ink = new Color(0.1f, 0.1f, 0.15f);
+    public static readonly Color Gray = new Color(0.6f, 0.62f, 0.7f);
+    public static readonly Color Green = new Color(0.45f, 0.9f, 0.6f);
+    public static readonly Color Red = new Color(1f, 0.4f, 0.45f);
+
+    static Font GetFont()
+    {
+        if (font == null)
+            font = Font.CreateDynamicFontFromOSFont(
+                new[] { "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans CJK KR", "Arial" }, 32);
+        return font;
+    }
+
+    static Texture2D Px()
+    {
+        if (px == null)
+        {
+            px = new Texture2D(1, 1);
+            px.SetPixel(0, 0, Color.white);
+            px.Apply();
+        }
+        return px;
+    }
+
+    public static GUIStyle Style(int size, TextAnchor anchor, bool bold, Color c, bool wrap)
+    {
+        string key = size + "|" + (int)anchor + "|" + bold + "|" + c + "|" + wrap;
+        GUIStyle s;
+        if (!cache.TryGetValue(key, out s))
+        {
+            s = new GUIStyle(GUI.skin.label);
+            s.font = GetFont();
+            s.fontSize = size;
+            s.alignment = anchor;
+            s.fontStyle = bold ? FontStyle.Bold : FontStyle.Normal;
+            s.wordWrap = wrap;
+            s.normal.textColor = c;
+            cache[key] = s;
+        }
+        return s;
+    }
+
+    public static void Fill(Rect r, Color c)
+    {
+        Color old = GUI.color;
+        GUI.color = c;
+        GUI.DrawTexture(r, Px());
+        GUI.color = old;
+    }
+
+    public static void Outline(Rect r, Color c, float t = 2f)
+    {
+        Fill(new Rect(r.x, r.y, r.width, t), c);
+        Fill(new Rect(r.x, r.yMax - t, r.width, t), c);
+        Fill(new Rect(r.x, r.y, t, r.height), c);
+        Fill(new Rect(r.xMax - t, r.y, t, r.height), c);
+    }
+
+    public static void Text(Rect r, string t, int size = 20, Color? c = null,
+        TextAnchor a = TextAnchor.UpperLeft, bool bold = false, bool wrap = false)
+    {
+        GUI.Label(r, t, Style(size, a, bold, c ?? Color.white, wrap));
+    }
+
+    public static bool Clicked(Rect r)
+    {
+        Event e = Event.current;
+        if (e.type == EventType.MouseDown && e.button == 0 && r.Contains(e.mousePosition))
+        {
+            e.Use();
+            return true;
+        }
+        return false;
+    }
+
+    public static bool Btn(Rect r, string t, int size = 20, Color? bg = null, bool enabled = true)
+    {
+        bool hover = r.Contains(Event.current.mousePosition);
+        Color col = bg ?? Yellow;
+        if (!enabled) col = new Color(0.35f, 0.36f, 0.42f);
+        else if (hover) col = Color.Lerp(col, Color.white, 0.25f);
+        Fill(r, col);
+        Text(r, t, size, enabled ? Ink : new Color(0.65f, 0.66f, 0.72f), TextAnchor.MiddleCenter, true);
+        return enabled && Clicked(r);
+    }
+
+    public static void Window(Rect r, string title, bool showEsc = true)
+    {
+        Fill(r, Navy);
+        Outline(r, Yellow, 2f);
+        Text(new Rect(r.x + 24, r.y + 14, r.width - 200, 36), title, 24, Yellow, TextAnchor.UpperLeft, true);
+        if (showEsc)
+            Text(new Rect(r.xMax - 180, r.y + 18, 160, 30), "ESC 닫기", 16, Gray, TextAnchor.UpperRight);
+    }
+}
