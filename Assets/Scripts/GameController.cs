@@ -327,7 +327,6 @@ public class GameController : MonoBehaviour
         AddObj("과실로 돌아가기", CPx(1200f, 570f), () => !hidden, () =>
         {
             Teleport(6.1f, 2.0f);
-            if (guardWarn) Toast("노트북을 끄고 침낭에 숨자!", 3f);
         }, "door", 1.8f);
     }
 
@@ -437,10 +436,26 @@ public class GameController : MonoBehaviour
         guardWarn = true;
         laptopOff = false;
         bool inCorr = pos.x > 20f;
-        warnLeft = inCorr ? 15f : 10f; // 복도에서 걸리면 돌아올 시간 5초 추가
+        warnLeft = 10f;
         panel = null; // 하던 작업 창은 닫는다
         if (inCorr) Toast("발걸음 소리가 들린다! 빨리 과실로 돌아가자!", 4f);
         else Toast("발소리가 들린다! 노트북을 끄고 침낭에 숨자!", 4f);
+        if (inCorr)
+        {
+            // 복도에서는 그냥 과실로 돌아오면 해결
+            while (warnLeft > 0f && pos.x > 20f && state == State.Play)
+            {
+                warnLeft -= Time.deltaTime;
+                yield return null;
+            }
+            if (state != State.Play) yield break;
+            guardWarn = false;
+            if (pos.x > 20f) { EndGame(EndKind.Caught); yield break; }
+            guardBusy = false;
+            nextGuard = UnityEngine.Random.Range(30f, 40f);
+            Toast("경비 아저씨에게 들키기 전에 돌아왔다!", 3f);
+            yield break;
+        }
         // 노트북을 끄고 침낭에 숨으면 통과
         while (warnLeft > 0f && !(hidden && laptopOff) && state == State.Play)
         {
