@@ -21,12 +21,13 @@ public class DialogPanel : Panel
 {
     public struct Line
     {
-        public string who, text;
-        public Line(string w, string t) { who = w; text = t; }
+        public string who, text, bg; // bg: 배경 일러스트 이름(Resources/Art), 없으면 ""
+        public Line(string w, string t, string b = "") { who = w; text = t; bg = b; }
     }
 
     readonly Line[] lines;
     int idx;
+    readonly System.Collections.Generic.Dictionary<string, Texture2D> bgCache = new System.Collections.Generic.Dictionary<string, Texture2D>();
 
     public DialogPanel(Line[] l) { lines = l; }
     public override bool Cancelable { get { return false; } }
@@ -45,10 +46,17 @@ public class DialogPanel : Panel
     public override void Draw(GameController g, float W, float H)
     {
         if (close) return;
+        Line l = lines[idx];
+        if (!string.IsNullOrEmpty(l.bg))
+        {
+            Texture2D t;
+            if (!bgCache.TryGetValue(l.bg, out t)) { t = Resources.Load<Texture2D>("Art/" + l.bg); bgCache[l.bg] = t; }
+            UI.Fill(new Rect(0, 0, W, H), Color.black);
+            if (t != null) GUI.DrawTexture(new Rect(0, 0, W, H), t, ScaleMode.ScaleAndCrop, false);
+        }
         Rect bar = new Rect(40, H - 210, W - 80, 170);
         UI.Fill(bar, new Color(0.04f, 0.05f, 0.16f, 0.95f));
         UI.Outline(bar, UI.Yellow, 2f);
-        Line l = lines[idx];
         if (l.who != "") UI.Text(new Rect(bar.x + 28, bar.y + 16, 300, 30), l.who, 22, UI.Yellow, TextAnchor.UpperLeft, true);
         UI.Text(new Rect(bar.x + 28, bar.y + 52, bar.width - 56, 90), l.text, 26, Color.white, TextAnchor.UpperLeft, false, true);
         UI.Text(new Rect(bar.xMax - 260, bar.yMax - 36, 240, 26), "SPACE · 다음", 16, UI.Gray, TextAnchor.UpperRight);

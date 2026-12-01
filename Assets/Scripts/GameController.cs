@@ -562,11 +562,21 @@ public class GameController : MonoBehaviour
         state = State.Intro;
         panel = new DialogPanel(new[]
         {
-            new DialogPanel.Line("", "애니과 학생들이 다니는 건띵대학교에는 밤늦게까지 작업을 하는 야작문화가 있었다."),
-            new DialogPanel.Line("", "하지만 승준은 야작 허가서를 제출하지 못했다. 그래도 아침까지 과제를 올려야 한다."),
-            new DialogPanel.Line("승준", "……그냥 몰래 하면 되는 거 아닌가?"),
-            new DialogPanel.Line("승준", "아침 다섯 시까지 과제를 제출해야 해. 3D랑 애니메이션부터 하자."),
-            new DialogPanel.Line("조작법", "WASD 이동  /  F 또는 마우스 좌클릭: 상호작용.  발소리가 들리면 노트북을 끄고 침낭에 숨어라!"),
+            // S#1
+            new DialogPanel.Line("", "애니과 학생들이 다니는 건띵대학교에는 밤늦게까지 작업을 하는 야작문화가 있었습니다.", "intro_s1"),
+            new DialogPanel.Line("", "하지만 불운하게도 애니메이션과는 따로 사용할 건물이 없어, 하필 공대 학생들과 같은 건물을 사용하고 있었습니다.", "intro_s1"),
+            // S#2
+            new DialogPanel.Line("", "주인공인 승준이 역시 내일 제출해야 하는 과제를 끝내기 위해 오늘도 학교에 남아 작업을 하고 있었습니다.", "intro_s2"),
+            new DialogPanel.Line("", "하지만 과제는 좀처럼 끝날 기미가 보이지 않았고, 어느새 밤 10시가 가까워지고 있었습니다.", "intro_s2"),
+            new DialogPanel.Line("", "원래라면 오후 6시까지 ‘야작계’를 제출해야만 밤늦게까지 건물에 남아 있을 수 있습니다.", "intro_s2"),
+            new DialogPanel.Line("", "하지만 복잡한 절차에다 전공 수업까지 늦게 끝난 탓에 야작계를 제출하지 못한 승준이. 결국 승준이는 결심했습니다.", "intro_s2"),
+            new DialogPanel.Line("승준", "……그냥 몰래 하면 되는 거 아닌가?", "intro_s2"),
+            new DialogPanel.Line("", "그렇게 아무도 모르게 학교에 남아 야작을 시작한 승준이.", "intro_s2"),
+            // S#3
+            new DialogPanel.Line("", "하지만 밤이 깊어질수록 건물 안을 돌아다니는 경비 아저씨의 발소리가 들려오기 시작합니다.", "intro_s3"),
+            new DialogPanel.Line("", "게다가 공대 학생들이 사용하는 과방 근처에는 정체불명의 냄새가 진동하고, 근처에 가는 것조차 위험해 보입니다.", "intro_s3"),
+            new DialogPanel.Line("", "과연 승준이는 경비 아저씨에게 들키지 않고 아침이 오기 전까지 과제를 완성해 무사히 업로드할 수 있을까요?", "intro_s3"),
+            new DialogPanel.Line("조작법", "WASD 이동  /  F 또는 마우스 좌클릭: 상호작용.  복도에서는 SHIFT를 누른 채 이동!  발소리가 들리면 노트북을 끄고 침낭에 숨어라!", "intro_s3"),
         });
     }
 
