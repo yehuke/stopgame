@@ -15,12 +15,24 @@ public static class UI
     public static readonly Color Green = new Color(0.45f, 0.9f, 0.6f);
     public static readonly Color Red = new Color(1f, 0.4f, 0.45f);
 
-    static Font GetFont()
+    static Font fontTitle;
+
+    // 본문: Apple SD Gothic Neo Light / 제목(굵게): Apple SD Gothic Neo ExtraBold
+    static Font GetFont(bool title)
     {
         if (font == null)
-            font = Font.CreateDynamicFontFromOSFont(
-                new[] { "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans CJK KR", "Arial" }, 32);
-        return font;
+        {
+            font = Resources.Load<Font>("Fonts/AppleSDGothicNeoL");
+            if (font == null)
+                font = Font.CreateDynamicFontFromOSFont(
+                    new[] { "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans CJK KR", "Arial" }, 32);
+        }
+        if (fontTitle == null)
+        {
+            fontTitle = Resources.Load<Font>("Fonts/AppleSDGothicNeoEB");
+            if (fontTitle == null) fontTitle = font;
+        }
+        return title ? fontTitle : font;
     }
 
     static Texture2D Px()
@@ -41,10 +53,10 @@ public static class UI
         if (!cache.TryGetValue(key, out s))
         {
             s = new GUIStyle(GUI.skin.label);
-            s.font = GetFont();
+            s.font = GetFont(bold);
             s.fontSize = size;
             s.alignment = anchor;
-            s.fontStyle = bold ? FontStyle.Bold : FontStyle.Normal;
+            s.fontStyle = FontStyle.Normal;
             s.wordWrap = wrap;
             s.normal.textColor = c;
             cache[key] = s;

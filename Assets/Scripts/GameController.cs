@@ -705,25 +705,10 @@ public class GameController : MonoBehaviour
     {
         UI.Fill(new Rect(0, 0, W, H), C(14, 14, 40));
         if (titleTex == null) titleTex = Resources.Load<Texture2D>("Art/title_cover");
-        if (titleTex != null)
-        {
-            // 화면을 꽉 채우도록 이미지 표시 (비율 유지, 넘치는 부분은 잘림)
-            GUI.DrawTexture(new Rect(0, 0, W, H), titleTex, ScaleMode.ScaleAndCrop, false);
-            // 글자가 잘 보이도록 왼쪽을 어둡게
-            const int N = 120;
-            for (int i = 0; i < N; i++)
-            {
-                float k = 1f - i / (float)N;
-                float a = 0.82f * k * k;
-                UI.Fill(new Rect(W * 0.7f * i / N, 0, W * 0.7f / N + 2f, H), new Color(0.03f, 0.03f, 0.12f, a));
-            }
-        }
-        UI.Fill(new Rect(0, 0, 14, H), UI.Yellow);
-        UI.Text(new Rect(80, 190, W - 160, 110), "잠깐만요", 84, Color.white, TextAnchor.MiddleLeft, true);
-        UI.Text(new Rect(80, 290, W - 160, 110), "아직 저장 못했어요", 84, UI.Yellow, TextAnchor.MiddleLeft, true);
-        UI.Text(new Rect(84, 410, W - 160, 40), "아침까지 과제를 TLS에 업로드 해야만 한다...!", 26, Color.white, TextAnchor.MiddleLeft);
-        if (UI.Btn(new Rect(84, 480, 340, 70), "야작 시작     ENTER", 26)) startClicked = true;
-        UI.Text(new Rect(84, H - 50, 600, 30), "게임콘텐츠 기획서 · 202520277 정예서", 16, UI.Gray);
+        // 제목 글자까지 들어있는 완성된 표지 이미지를 화면 가득 표시
+        if (titleTex != null) GUI.DrawTexture(new Rect(0, 0, W, H), titleTex, ScaleMode.ScaleAndCrop, false);
+        // 시작 버튼: 오른쪽 하단
+        if (UI.Btn(new Rect(W - 340 - 50, H - 70 - 45, 340, 70), "야작 시작     ENTER", 26)) startClicked = true;
     }
 
     void DrawOverlays(float W, float H, float s)
