@@ -626,6 +626,12 @@ public class GameController : MonoBehaviour
         playerVis.localScale = new Vector3(facingLeft ? -1f : 1f, 1f, 1f);
         if (guardT.gameObject.activeSelf)
             guardVis.localPosition = new Vector3(0, Mathf.Abs(Mathf.Sin(Time.time * 9f)) * 0.06f, 0);
+        // 상호작용 가능한 아이템은 흰색 외곽선(약 2px)으로 표시
+        for (int i = 0; i < objs.Count; i++)
+        {
+            Obj o = objs[i];
+            if (o.outline != null) o.outline.gameObject.SetActive(o.active() && panel == null);
+        }
     }
 
     void UpdateCamera()
