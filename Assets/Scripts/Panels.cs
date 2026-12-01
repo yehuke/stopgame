@@ -37,6 +37,26 @@ public class DialogPanel : Panel
         if (g.Pressed(KeyCode.Space) || g.Pressed(KeyCode.Return)) Next();
     }
 
+    // 문장이 끝날 때마다 줄바꿈, 긴 문장은 쉼표에서 한 번 더 나눈다
+    static string Narration(string t)
+    {
+        string[] parts = t.Split(new[] { ". " }, System.StringSplitOptions.None);
+        var sb = new System.Text.StringBuilder();
+        for (int i = 0; i < parts.Length; i++)
+        {
+            string p = parts[i];
+            if (i < parts.Length - 1) p += ".";
+            if (p.Length > 30)
+            {
+                int c = p.IndexOf(", ", System.StringComparison.Ordinal);
+                if (c > 0) p = p.Substring(0, c + 1) + "\n" + p.Substring(c + 2);
+            }
+            if (i > 0) sb.Append("\n");
+            sb.Append(p);
+        }
+        return sb.ToString();
+    }
+
     void Next()
     {
         idx++;
@@ -58,7 +78,13 @@ public class DialogPanel : Panel
         UI.Fill(bar, new Color(0.04f, 0.05f, 0.16f, 0.95f));
         UI.Outline(bar, UI.Yellow, 2f);
         if (l.who != "") UI.Text(new Rect(bar.x + 28, bar.y + 16, 300, 30), l.who, 22, UI.Yellow, TextAnchor.UpperLeft, true);
-        UI.Text(new Rect(bar.x + 28, bar.y + 52, bar.width - 56, 90), l.text, 26, Color.white, TextAnchor.UpperLeft, false, true);
+        if (l.who == "")
+        {
+            // 나레이션: 대사창 안에서 가운데 정렬(위치 고정), 문장 단위 줄바꿈
+            UI.Text(new Rect(bar.x + 28, bar.y + 12, bar.width - 56, bar.height - 44), Narration(l.text), 26, Color.white, TextAnchor.MiddleCenter, false, true);
+        }
+        else
+            UI.Text(new Rect(bar.x + 28, bar.y + 52, bar.width - 56, 90), l.text, 26, Color.white, TextAnchor.UpperLeft, false, true);
         UI.Text(new Rect(bar.xMax - 260, bar.yMax - 36, 240, 26), "SPACE · 다음", 16, UI.Gray, TextAnchor.UpperRight);
         if (UI.Clicked(bar)) Next();
     }
