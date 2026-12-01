@@ -319,8 +319,16 @@ public class GameController : MonoBehaviour
             Teleport(e.x, e.y);
             Toast("복도에서는 SHIFT를 누른 채로 이동해야 한다! 그냥 걸으면 경비에게 들킨다.", 4f);
         }, null, 1.9f, Rect.MinMaxRect(5.4f, 2.55f, 6.8f, 4.1f));
-        AddObj("자판기", CPx(1330f, 650f), () => !hidden, () => { panel = new VendingPanel(); }, "vending", 1.8f);
-        AddObj("과실로 돌아가기", CPx(1200f, 570f), () => !hidden, () => Teleport(6.1f, 2.0f), "door", 1.8f);
+        AddObj("자판기", CPx(1330f, 650f), () => !hidden, () =>
+        {
+            if (guardWarn) { Toast("경비 아저씨가 온다! 빨리 과실로 돌아가자!"); return; }
+            panel = new VendingPanel();
+        }, "vending", 1.8f);
+        AddObj("과실로 돌아가기", CPx(1200f, 570f), () => !hidden, () =>
+        {
+            Teleport(6.1f, 2.0f);
+            if (guardWarn) Toast("노트북을 끄고 침낭에 숨자!", 3f);
+        }, "door", 1.8f);
     }
 
     Vector2 ItemPos(string key) { return Px(ItemPx[key].x, ItemPx[key].y); }
@@ -426,13 +434,13 @@ public class GameController : MonoBehaviour
     IEnumerator GuardRoutine()
     {
         guardBusy = true;
-        // 과실에 있을 때만 발소리가 들린다
-        while (pos.x > 20f && state == State.Play) yield return null;
         guardWarn = true;
         laptopOff = false;
-        warnLeft = 10f;
+        bool inCorr = pos.x > 20f;
+        warnLeft = inCorr ? 15f : 10f; // 복도에서 걸리면 돌아올 시간 5초 추가
         panel = null; // 하던 작업 창은 닫는다
-        Toast("발소리가 들린다! 노트북을 끄고 침낭에 숨자!", 4f);
+        if (inCorr) Toast("발걸음 소리가 들린다! 빨리 과실로 돌아가자!", 4f);
+        else Toast("발소리가 들린다! 노트북을 끄고 침낭에 숨자!", 4f);
         // 노트북을 끄고 침낭에 숨으면 통과
         while (warnLeft > 0f && !(hidden && laptopOff) && state == State.Play)
         {
@@ -782,7 +790,7 @@ public class GameController : MonoBehaviour
             UI.Text(b, "!", 44, UI.Red, TextAnchor.MiddleCenter, true);
             Rect ban = new Rect((W - 1040) / 2, 18, 1040, 50);
             UI.Fill(ban, new Color(0.7f, 0.1f, 0.15f, 0.92f));
-            UI.Text(ban, (laptopOff ? "노트북 껐다! 침낭으로 숨자!  (" : "발소리가 들린다! 승준이의 노트북을 끄고 침낭에 숨자!  (") + Mathf.CeilToInt(warnLeft) + ")", 24, Color.white, TextAnchor.MiddleCenter, true);
+            UI.Text(ban, (pos.x > 20f ? "발걸음 소리가 들린다! 빨리 과실로 돌아가자!  (" : laptopOff ? "노트북 껐다! 침낭으로 숨자!  (" : "발소리가 들린다! 승준이의 노트북을 끄고 침낭에 숨자!  (") + Mathf.CeilToInt(warnLeft) + ")", 24, Color.white, TextAnchor.MiddleCenter, true);
         }
         if (guardSeeking && guardT.gameObject.activeSelf)
         {
