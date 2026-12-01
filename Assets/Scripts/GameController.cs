@@ -81,6 +81,9 @@ public class GameController : MonoBehaviour
     static Sprite whiteSprite;
 
     // ---------------------------------------------------------------- 시작
+    // 게임오버 후 "게임 다시하기"는 시작 화면/인트로를 건너뛰고 바로 맵으로
+    static bool skipToPlay;
+
     void Awake()
     {
         Application.targetFrameRate = 60;
@@ -88,6 +91,7 @@ public class GameController : MonoBehaviour
         BuildObjects();
         BuildEvents();
         UpdateCamera();
+        if (skipToPlay) { skipToPlay = false; state = State.Play; }
     }
 
     public bool Pressed(KeyCode k) { return pressed.Contains(k); }
@@ -513,8 +517,9 @@ public class GameController : MonoBehaviour
         StopAllCoroutines();
     }
 
-    void Restart()
+    void Restart(bool toPlay)
     {
+        skipToPlay = toPlay;
         StopAllCoroutines();
         // 이전 판의 맵/오브젝트가 겹쳐 쌓이지 않도록 정리
         foreach (string nm in new[] { "Classroom", "Corridor" })
@@ -550,7 +555,7 @@ public class GameController : MonoBehaviour
                 PlayUpdate(dt);
                 break;
             case State.Ending:
-                if (Pressed(KeyCode.R)) Restart();
+                if (Pressed(KeyCode.R)) Restart(true);
                 break;
         }
         pressed.Clear();
@@ -882,6 +887,7 @@ public class GameController : MonoBehaviour
         }
         UI.Text(new Rect(0, 230, W, 90), title, 64, col, TextAnchor.MiddleCenter, true);
         UI.Text(new Rect((W - 900) / 2, 330, 900, 80), body, 24, Color.white, TextAnchor.UpperCenter, false, true);
-        if (UI.Btn(new Rect((W - 240) / 2, 440, 240, 60), "다시 시작     R", 24)) Restart();
+        if (UI.Btn(new Rect(W / 2 - 290, 440, 280, 60), "홈으로 돌아가기", 24, UI.Gray)) Restart(false);
+        if (UI.Btn(new Rect(W / 2 + 10, 440, 280, 60), "게임 다시하기     R", 24)) Restart(true);
     }
 }
