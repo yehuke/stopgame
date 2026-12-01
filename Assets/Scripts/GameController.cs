@@ -26,6 +26,8 @@ public class GameController : MonoBehaviour
 
     bool hidden, guardWarn, guardActive, guardSeeking;
     float warnLeft;
+    bool laptopOff, guardBusy;
+    float nextGuard = 30f; // 경비 경고 간격: 30~40초
     float toastLeft;
     string toastText = "";
 
@@ -324,8 +326,13 @@ public class GameController : MonoBehaviour
 
     void UseNotebook()
     {
+        if (guardWarn)
+        {
+            if (laptopOff) Toast("이미 껐다. 얼른 침낭으로 숨자!");
+            else { laptopOff = true; Toast("노트북을 껐다! 얼른 침낭으로 숨자!", 3f); }
+            return;
+        }
         if (blackout) { Toast("정전이다! 책상 아래 전기코드부터 연결하자."); return; }
-        if (guardWarn) { Toast("경비 아저씨가 온다! 침낭으로 숨자!"); return; }
         panel = new NotebookPanel();
     }
 
@@ -412,25 +419,28 @@ public class GameController : MonoBehaviour
     void BuildEvents()
     {
         events.Add(new Ev { t = 50f, act = () => { blackout = true; Toast("정전! 책상 아래 전기코드를 연결해야 한다.", 4f); } });
-        events.Add(new Ev { t = 130f, act = () => StartCoroutine(GuardRoutine()) });
         events.Add(new Ev { t = 200f, act = () => { focus = Mathf.Min(focus, 22f); focusMul = 3f; Toast("집중력이 떨어진다... 자판기에서 음료를 마시자.", 4f); } });
-        events.Add(new Ev { t = 280f, act = () => StartCoroutine(GuardRoutine()) });
     }
 
     IEnumerator GuardRoutine()
     {
+        guardBusy = true;
         // 과실에 있을 때만 발소리가 들린다
         while (pos.x > 20f && state == State.Play) yield return null;
         guardWarn = true;
-        warnLeft = 5f;
-        while (warnLeft > 0f && !hidden && state == State.Play)
+        laptopOff = false;
+        warnLeft = 10f;
+        panel = null; // 하던 작업 창은 닫는다
+        Toast("발소리가 들린다! 노트북을 끄고 침낭에 숨자!", 4f);
+        // 노트북을 끄고 침낭에 숨으면 통과
+        while (warnLeft > 0f && !(hidden && laptopOff) && state == State.Play)
         {
             warnLeft -= Time.deltaTime;
             yield return null;
         }
         if (state != State.Play) yield break;
         guardWarn = false;
-        if (!hidden) { EndGame(EndKind.Caught); yield break; }
+        if (!(hidden && laptopOff)) { EndGame(EndKind.Caught); yield break; }
 
         guardActive = true;
         guardT.gameObject.SetActive(true);
@@ -465,6 +475,8 @@ public class GameController : MonoBehaviour
         }
         guardT.gameObject.SetActive(false);
         guardActive = false;
+        guardBusy = false;
+        nextGuard = UnityEngine.Random.Range(30f, 40f);
         Toast("경비 아저씨가 돌아갔다. [F]로 침낭에서 나오자.", 3.5f);
     }
 
@@ -480,6 +492,12 @@ public class GameController : MonoBehaviour
     void Restart()
     {
         StopAllCoroutines();
+        // 이전 판의 맵/오브젝트가 겹쳐 쌓이지 않도록 정리
+        foreach (string nm in new[] { "Classroom", "Corridor" })
+        {
+            GameObject old = GameObject.Find(nm);
+            if (old != null) Destroy(old);
+        }
         GameObject go = new GameObject("StopGame");
         go.AddComponent<GameController>();
         Destroy(gameObject);
@@ -545,6 +563,12 @@ public class GameController : MonoBehaviour
             if (!ev.fired && gameMin >= ev.t) { ev.fired = true; ev.act(); }
         }
         if (gameMin >= TotalGameMin) { EndGame(EndKind.TimeOut); return; }
+        // 30~40초마다 경비 아저씨 발소리 경고
+        if (!guardBusy)
+        {
+            nextGuard -= dt;
+            if (nextGuard <= 0f) StartCoroutine(GuardRoutine());
+        }
 
         bool working = panel != null && panel.IsMission;
         focus = Mathf.Max(0f, focus - (working ? 1.2f : 0.15f) * focusMul * dt);
@@ -732,9 +756,9 @@ public class GameController : MonoBehaviour
             UI.Fill(b, Color.white);
             UI.Outline(b, UI.Red, 3f);
             UI.Text(b, "!", 44, UI.Red, TextAnchor.MiddleCenter, true);
-            Rect ban = new Rect((W - 820) / 2, 18, 820, 50);
+            Rect ban = new Rect((W - 1040) / 2, 18, 1040, 50);
             UI.Fill(ban, new Color(0.7f, 0.1f, 0.15f, 0.92f));
-            UI.Text(ban, "발소리가 들린다! 노트북을 끄고 침낭으로 숨자!  (" + Mathf.CeilToInt(warnLeft) + ")", 24, Color.white, TextAnchor.MiddleCenter, true);
+            UI.Text(ban, (laptopOff ? "노트북 껐다! 침낭으로 숨자!  (" : "발소리가 들린다! 승준이의 노트북을 끄고 침낭에 숨자!  (") + Mathf.CeilToInt(warnLeft) + ")", 24, Color.white, TextAnchor.MiddleCenter, true);
         }
         if (guardSeeking && guardT.gameObject.activeSelf)
         {
