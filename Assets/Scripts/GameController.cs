@@ -216,8 +216,8 @@ public class GameController : MonoBehaviour
         foreach (var it in ItemPx) MakeItem(r, it.Key, Px(it.Value.x, it.Value.y));
         // 막히는 곳: 교탁(선생님 책상), 긴 책상 두 개
         blocks.Add(Rect.MinMaxRect(-7.25f, -0.1f, -5.0f, 2.0f));
-        blocks.Add(Rect.MinMaxRect(-4.2f, -0.39f, 4.54f, 0.56f));
-        blocks.Add(Rect.MinMaxRect(-4.45f, -3.05f, 4.95f, -2.05f));
+        blocks.Add(Rect.MinMaxRect(-4.2f, -0.39f, 4.54f, 1.02f));   // 책상 1 + 위쪽 의자
+        blocks.Add(Rect.MinMaxRect(-4.45f, -3.88f, 4.95f, -2.05f)); // 책상 2 + 아래쪽 의자
         // 바닥 전기코드 (이미지 없음: 임시 도형)
         Vector2 o = new Vector2(0f, -4.2f);
         Box(r, "outlet", o, new Vector2(0.7f, 0.45f), C(150, 150, 170), 6);
