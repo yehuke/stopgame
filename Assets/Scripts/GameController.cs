@@ -22,7 +22,7 @@ public class GameController : MonoBehaviour
     public bool blackout;
     public float focus = 100f;
     float focusMul = 1f;
-    public Panel panel;
+    [NonSerialized] public Panel panel;
 
     bool hidden, guardWarn, guardActive, guardSeeking;
     float warnLeft;
@@ -31,7 +31,7 @@ public class GameController : MonoBehaviour
 
     Camera cam;
     Transform playerT, playerVis, guardT, guardVis;
-    Vector2 pos = new Vector2(0f, 3.6f);
+    Vector2 pos = new Vector2(0f, -1.2f);
     bool facingLeft, moving;
 
     readonly HashSet<KeyCode> held = new HashSet<KeyCode>();
@@ -46,6 +46,7 @@ public class GameController : MonoBehaviour
         public Func<bool> active;
         public Action use;
         public Transform marker;
+        public SpriteRenderer sr;
     }
 
     class Ev
@@ -58,7 +59,7 @@ public class GameController : MonoBehaviour
     readonly List<Obj> objs = new List<Obj>();
     readonly List<Rect> blocks = new List<Rect>();
     readonly List<Ev> events = new List<Ev>();
-    Rect classBounds = Rect.MinMaxRect(-9.6f, -5.0f, 9.6f, 5.0f);
+    Rect classBounds = Rect.MinMaxRect(-7.4f, -4.75f, 7.0f, 2.5f);
     Rect corrBounds = Rect.MinMaxRect(30.6f, -1.5f, 49.4f, 1.5f);
 
     static Sprite whiteSprite;
@@ -153,7 +154,7 @@ public class GameController : MonoBehaviour
             cg.AddComponent<AudioListener>();
         }
         cam.orthographic = true;
-        cam.orthographicSize = 6.2f;
+        cam.orthographicSize = 5.4f;
         cam.clearFlags = CameraClearFlags.SolidColor;
         cam.backgroundColor = C(8, 8, 22);
 
@@ -165,68 +166,64 @@ public class GameController : MonoBehaviour
         guardT.gameObject.SetActive(false);
     }
 
+    // 1920x1080 맵 이미지 = 가로 19.2 x 세로 10.8 유닛 (100px = 1유닛). 픽셀 좌표 -> 월드 좌표 변환
+    static Vector2 Px(float x, float y) { return new Vector2((x - 960f) / 100f, (540f - y) / 100f); }
+
+    static Sprite LoadSprite(string name)
+    {
+        Sprite sp = Resources.Load<Sprite>("Art/" + name);
+        if (sp != null) return sp;
+        Texture2D t = Resources.Load<Texture2D>("Art/" + name);
+        if (t == null) return null;
+        return Sprite.Create(t, new Rect(0, 0, t.width, t.height), new Vector2(0.5f, 0.5f), 100f);
+    }
+
+    SpriteRenderer Spr(Transform parent, string name, string art, Vector2 world, int order)
+    {
+        Sprite sp = LoadSprite(art);
+        GameObject go = new GameObject(name);
+        go.transform.SetParent(parent, false);
+        go.transform.localPosition = new Vector3(world.x, world.y, 0f);
+        SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
+        sr.sprite = sp;
+        sr.sortingOrder = order;
+        return sr;
+    }
+
     void BuildClassroom()
     {
         Transform r = new GameObject("Classroom").transform;
-        r.SetParent(transform, false);
-        Box(r, "floor", Vector2.zero, new Vector2(20.8f, 11.8f), C(40, 40, 90), 0);
-        for (int i = -5; i < 5; i++)
-            for (int j = -3; j < 3; j++)
-            {
-                bool a = ((i + j) & 1) == 0;
-                Box(r, "tile", new Vector2(i * 2f + 1f, j * 2f + 1f), new Vector2(2f, 2f), a ? C(74, 70, 150) : C(64, 60, 136), 1);
-            }
-        Box(r, "wallTop", new Vector2(0, 5.8f), new Vector2(21.4f, 1.2f), C(90, 80, 140), 2);
-        Box(r, "wallL", new Vector2(-10.4f, 0), new Vector2(0.8f, 12f), C(50, 46, 100), 2);
-        Box(r, "wallR", new Vector2(10.4f, 0), new Vector2(0.8f, 12f), C(50, 46, 100), 2);
-        Box(r, "wallB", new Vector2(0, -5.9f), new Vector2(21.4f, 0.8f), C(40, 36, 90), 2);
-        // 창문
-        for (int i = 0; i < 2; i++)
+        // 맵 이미지
+        if (LoadSprite("classroom_map") != null) Spr(r, "map", "classroom_map", Vector2.zero, 0);
+        else Box(r, "floor", Vector2.zero, new Vector2(19.2f, 10.8f), C(60, 60, 130), 0);
+        // 상호작용 아이템 (누끼 이미지는 맵과 같은 위치에 겹쳐진다)
+        foreach (var it in ItemPx)
         {
-            float x = -4.5f + i * 9f;
-            Box(r, "win", new Vector2(x, 5.7f), new Vector2(3.6f, 0.9f), C(200, 200, 240), 3);
-            Box(r, "winG", new Vector2(x, 5.7f), new Vector2(3.4f, 0.7f), C(14, 18, 50), 4);
-            Box(r, "winB", new Vector2(x, 5.7f), new Vector2(0.08f, 0.7f), C(200, 200, 240), 5);
+            SpriteRenderer sr = Spr(r, "item_" + it.Key, "item_" + it.Key, Px(it.Value.x, it.Value.y), 7);
+            itemSr[it.Key] = sr;
         }
-        // 문 (오른쪽 위: 복도, 왼쪽 위: 비상구)
-        Box(r, "doorR", new Vector2(8.3f, 5.65f), new Vector2(1.6f, 1.1f), C(20, 30, 100), 3);
-        Box(r, "doorRg", new Vector2(8.3f, 5.7f), new Vector2(0.5f, 0.7f), C(120, 200, 255), 4);
-        Box(r, "doorL", new Vector2(-8.3f, 5.65f), new Vector2(1.6f, 1.1f), C(20, 30, 100), 3);
-        // 교탁
-        Box(r, "teacherDesk", new Vector2(-8.8f, 2.6f), new Vector2(1.6f, 2.8f), C(240, 225, 200), 5);
-        Box(r, "teacherChair", new Vector2(-9.1f, 4.4f), new Vector2(0.8f, 0.8f), C(30, 30, 60), 5);
-        blocks.Add(Rect.MinMaxRect(-9.6f, 1.2f, -8.0f, 4.0f));
-        // 긴 책상 두 줄
-        DrawTable(r, 2.0f, new[] { -4.2f, 0.4f, 4.4f }, new[] { C(60, 90, 200), C(30, 30, 40), C(230, 230, 250) });
-        DrawTable(r, -1.6f, new[] { -2.2f, 2.6f, 5.0f }, new[] { C(30, 30, 40), C(20, 20, 20), C(70, 60, 80) });
-        blocks.Add(Rect.MinMaxRect(-5.6f, 1.4f, 5.6f, 2.6f));
-        blocks.Add(Rect.MinMaxRect(-5.6f, -2.2f, 5.6f, -1.0f));
-        // 침낭
-        Box(r, "bagShadow", new Vector2(8.3f, -4.4f), new Vector2(1.9f, 2.7f), new Color(0, 0, 0, 0.3f), 5);
-        Box(r, "bag", new Vector2(8.3f, -4.2f), new Vector2(1.7f, 2.5f), C(40, 70, 190), 6);
-        Box(r, "bagPillow", new Vector2(8.3f, -3.4f), new Vector2(1.1f, 0.6f), C(120, 120, 140), 7);
-        // 바닥 전기코드
-        Box(r, "outlet", new Vector2(0f, -3.5f), new Vector2(0.9f, 0.6f), C(150, 150, 170), 6);
-        Box(r, "outletHole", new Vector2(-0.18f, -3.5f), new Vector2(0.16f, 0.3f), C(30, 30, 40), 7);
-        Box(r, "outletHole", new Vector2(0.18f, -3.5f), new Vector2(0.16f, 0.3f), C(30, 30, 40), 7);
-        // 화분
-        Box(r, "plant", new Vector2(-9.4f, -4.6f), new Vector2(0.8f, 0.8f), C(40, 130, 90), 5);
-        Box(r, "plant", new Vector2(9.5f, 4.4f), new Vector2(0.7f, 0.7f), C(40, 130, 90), 5);
+        // 막히는 곳: 교탁(선생님 책상), 긴 책상 두 개
+        blocks.Add(Rect.MinMaxRect(-7.25f, -0.1f, -5.0f, 2.0f));
+        blocks.Add(Rect.MinMaxRect(-4.2f, -0.39f, 4.54f, 0.56f));
+        blocks.Add(Rect.MinMaxRect(-4.45f, -3.05f, 4.95f, -2.05f));
+        // 바닥 전기코드 (이미지 없음: 임시 도형)
+        Vector2 o = new Vector2(0f, -4.2f);
+        Box(r, "outlet", o, new Vector2(0.7f, 0.45f), C(150, 150, 170), 6);
+        Box(r, "outletHole", o + new Vector2(-0.14f, 0f), new Vector2(0.12f, 0.24f), C(30, 30, 40), 7);
+        Box(r, "outletHole", o + new Vector2(0.14f, 0f), new Vector2(0.12f, 0.24f), C(30, 30, 40), 7);
     }
 
-    void DrawTable(Transform r, float y, float[] itemX, Color[] itemColors)
+    // 누끼 이미지가 있던 자리 (원본 1920x1080 기준 픽셀 중심)
+    static readonly Dictionary<string, Vector2> ItemPx = new Dictionary<string, Vector2>
     {
-        Box(r, "table", new Vector2(0, y), new Vector2(11.2f, 1.2f), C(222, 140, 90), 5);
-        Box(r, "tableEdge", new Vector2(0, y - 0.55f), new Vector2(11.2f, 0.1f), C(170, 100, 66), 6);
-        for (int i = 0; i < 8; i++)
-        {
-            float x = -4.9f + i * 1.4f;
-            Box(r, "chair", new Vector2(x, y + 1.15f), new Vector2(0.8f, 0.6f), C(24, 24, 48), 4);
-            Box(r, "chair", new Vector2(x, y - 1.15f), new Vector2(0.8f, 0.6f), C(24, 24, 48), 4);
-        }
-        for (int i = 0; i < itemX.Length; i++)
-            Box(r, "item", new Vector2(itemX[i], y + 0.05f), new Vector2(0.8f, 0.55f), itemColors[i], 7);
-    }
+        { "book", new Vector2(957.0f, 531.5f) },
+        { "laptop", new Vector2(685.0f, 524.0f) },
+        { "desktop", new Vector2(1198.5f, 779.0f) },
+        { "applepad", new Vector2(1413.0f, 797.5f) },
+        { "drawtablet", new Vector2(900.5f, 790.0f) },
+        { "bag", new Vector2(1667.5f, 893.5f) },
+    };
+    readonly Dictionary<string, SpriteRenderer> itemSr = new Dictionary<string, SpriteRenderer>();
 
     void BuildCorridor()
     {
@@ -255,9 +252,10 @@ public class GameController : MonoBehaviour
     }
 
     // ---------------------------------------------------------------- 상호작용 오브젝트
-    void AddObj(string label, Vector2 p, Func<bool> active, Action use, float radius = 2.4f)
+    void AddObj(string label, Vector2 p, Func<bool> active, Action use, string art = null, float radius = 1.7f)
     {
         Obj o = new Obj { label = label, pos = p, active = active, use = use, radius = radius };
+        if (art != null && itemSr.ContainsKey(art)) o.sr = itemSr[art];
         GameObject m = Box(transform, "marker", p + new Vector2(0, 0.85f), new Vector2(0.28f, 0.28f), UI.Yellow, 30);
         m.transform.rotation = Quaternion.Euler(0, 0, 45f);
         o.marker = m.transform;
@@ -266,21 +264,23 @@ public class GameController : MonoBehaviour
 
     void BuildObjects()
     {
-        AddObj("교양 서적", new Vector2(-4.2f, 2.0f), () => !hidden, () => { panel = new BookPanel(); });
-        AddObj("승준이의 노트북", new Vector2(0.4f, 2.0f), () => !hidden, UseNotebook);
-        AddObj("사과패드 (교양 과제)", new Vector2(4.4f, 2.0f), () => !hidden, () => StartMission(3));
-        AddObj("상협이의 데스크톱 (3D 모델링)", new Vector2(-2.2f, -1.6f), () => !hidden, () => StartMission(0));
-        AddObj("액정 타블렛 (만화)", new Vector2(2.6f, -1.6f), () => !hidden, () => StartMission(2));
-        AddObj("전기코드", new Vector2(0f, -3.5f), () => !hidden && blackout, () => { panel = new PowerPanel(); });
-        AddObj("침낭", new Vector2(8.3f, -4.2f), () => true, ToggleHide);
-        AddObj("복도로 나가기", new Vector2(8.3f, 4.6f), () => !hidden, () =>
+        AddObj("교양 서적", ItemPos("book"), () => !hidden, () => { panel = new BookPanel(); }, "book");
+        AddObj("승준이의 노트북", ItemPos("laptop"), () => !hidden, UseNotebook, "laptop");
+        AddObj("사과패드 (교양 과제)", ItemPos("applepad"), () => !hidden, () => StartMission(3), "applepad");
+        AddObj("상협이의 데스크톱 (3D 모델링)", ItemPos("desktop"), () => !hidden, () => StartMission(0), "desktop");
+        AddObj("액정 타블렛 (만화)", ItemPos("drawtablet"), () => !hidden, () => StartMission(2), "drawtablet");
+        AddObj("전기코드", new Vector2(0f, -4.2f), () => !hidden && blackout, () => { panel = new PowerPanel(); });
+        AddObj("침낭", ItemPos("bag"), () => true, ToggleHide, "bag");
+        AddObj("복도로 나가기", Px(1570f, 215f), () => !hidden, () =>
         {
             if (guardWarn) { Toast("경비 아저씨가 온다! 침낭으로 숨자!"); return; }
             Teleport(31.8f, 0f);
-        });
-        AddObj("자판기", new Vector2(46f, 0f), () => !hidden, () => { panel = new VendingPanel(); }, 2.2f);
-        AddObj("과실로 돌아가기", new Vector2(30.9f, 0f), () => !hidden, () => Teleport(8.3f, 4.0f), 2.0f);
+        }, null, 1.9f);
+        AddObj("자판기", new Vector2(46f, 0f), () => !hidden, () => { panel = new VendingPanel(); }, null, 2.2f);
+        AddObj("과실로 돌아가기", new Vector2(30.9f, 0f), () => !hidden, () => Teleport(6.1f, 2.0f), null, 2.0f);
     }
+
+    Vector2 ItemPos(string key) { return Px(ItemPx[key].x, ItemPx[key].y); }
 
     void UseNotebook()
     {
@@ -355,7 +355,7 @@ public class GameController : MonoBehaviour
         if (!hidden)
         {
             hidden = true;
-            pos = new Vector2(8.3f, -3.3f);
+            pos = ItemPos("bag");
             playerT.gameObject.SetActive(false);
             Toast("침낭에 숨었다...");
         }
@@ -363,6 +363,7 @@ public class GameController : MonoBehaviour
         {
             if (guardActive) { Toast("아직 경비 아저씨가 있다. 숨죽이자..."); return; }
             hidden = false;
+            pos = new Vector2(6.2f, -3.2f);
             playerT.gameObject.SetActive(true);
         }
     }
@@ -393,8 +394,8 @@ public class GameController : MonoBehaviour
 
         guardActive = true;
         guardT.gameObject.SetActive(true);
-        guardT.position = new Vector3(8.3f, 4.6f, 0f);
-        Vector2[] path = { new Vector2(8.3f, 4.2f), new Vector2(2f, 4.2f), new Vector2(2f, 0.2f), new Vector2(-3f, 0.2f) };
+        guardT.position = new Vector3(6.15f, 3.0f, 0f);
+        Vector2[] path = { new Vector2(6.1f, 2.0f), new Vector2(5.6f, 2.0f), new Vector2(5.6f, -1.2f), new Vector2(0.5f, -1.2f) };
         foreach (Vector2 p in path)
         {
             while (Vector2.Distance(guardT.position, p) > 0.05f && state == State.Play)
@@ -577,11 +578,13 @@ public class GameController : MonoBehaviour
         playerVis.localScale = new Vector3(facingLeft ? -1f : 1f, 1f, 1f);
         if (guardT.gameObject.activeSelf)
             guardVis.localPosition = new Vector3(0, Mathf.Abs(Mathf.Sin(Time.time * 9f)) * 0.06f, 0);
+        Obj near = panel == null ? Nearest() : null;
         for (int i = 0; i < objs.Count; i++)
         {
             Obj o = objs[i];
             bool on = o.active() && panel == null;
             o.marker.gameObject.SetActive(on);
+            if (o.sr != null) o.sr.transform.localScale = Vector3.one * (on && o == near ? 1.0f + 0.05f * (1f + Mathf.Sin(Time.time * 6f)) : 1f);
             if (on)
                 o.marker.position = new Vector3(o.pos.x, o.pos.y + 0.85f + Mathf.Sin(Time.time * 4f) * 0.08f, 0f);
         }
@@ -590,7 +593,7 @@ public class GameController : MonoBehaviour
     void UpdateCamera()
     {
         bool corr = pos.x > 20f;
-        cam.orthographicSize = corr ? 4.2f : 6.2f;
+        cam.orthographicSize = corr ? 4.2f : 5.4f;
         cam.transform.position = new Vector3(corr ? 40f : 0f, 0f, -10f);
     }
 
@@ -680,7 +683,7 @@ public class GameController : MonoBehaviour
 
         if (guardWarn)
         {
-            Vector2 g = WtoG(new Vector3(8.3f, 6.5f, 0), s);
+            Vector2 g = WtoG(new Vector3(6.15f, 4.4f, 0), s);
             Rect b = new Rect(g.x - 28, g.y - 28, 56, 56);
             UI.Fill(b, Color.white);
             UI.Outline(b, UI.Red, 3f);
