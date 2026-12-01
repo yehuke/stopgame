@@ -185,13 +185,12 @@ public class GameController : MonoBehaviour
     // 1920x1080 맵 이미지 = 가로 19.2 x 세로 10.8 유닛 (100px = 1유닛). 픽셀 좌표 -> 월드 좌표 변환
     static Vector2 Px(float x, float y) { return new Vector2((x - 960f) / 100f, (540f - y) / 100f); }
 
+    // 이미지 전체를 그대로 스프라이트로 만든다. (유니티가 자동 슬라이스해서 여백을 잘라내면 위치가 어긋나므로 Texture2D로 직접 만든다)
     static Sprite LoadSprite(string name)
     {
-        Sprite sp = Resources.Load<Sprite>("Art/" + name);
-        if (sp != null) return sp;
         Texture2D t = Resources.Load<Texture2D>("Art/" + name);
         if (t == null) return null;
-        return Sprite.Create(t, new Rect(0, 0, t.width, t.height), new Vector2(0.5f, 0.5f), 100f);
+        return Sprite.Create(t, new Rect(0, 0, t.width, t.height), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
     }
 
     SpriteRenderer Spr(Transform parent, string name, string art, Vector2 world, int order)
