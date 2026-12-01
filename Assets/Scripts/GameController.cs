@@ -8,7 +8,7 @@ using UnityEngine;
 public class GameController : MonoBehaviour
 {
     public enum State { Title, Intro, Play, Ending }
-    public enum EndKind { None, Success, TimeOut, Caught }
+    public enum EndKind { None, Success, TimeOut, Caught, Run, Dead }
 
     public State state = State.Title;
     public EndKind endKind = EndKind.None;
@@ -317,6 +317,7 @@ public class GameController : MonoBehaviour
             if (guardWarn) { Toast("경비 아저씨가 온다! 침낭으로 숨자!"); return; }
             Vector2 e = CPx(1185f, 590f);
             Teleport(e.x, e.y);
+            Toast("복도에서는 SHIFT를 누른 채로 이동해야 한다! 그냥 걸으면 경비에게 들킨다.", 4f);
         }, null, 1.9f, Rect.MinMaxRect(5.4f, 2.55f, 6.8f, 4.1f));
         AddObj("자판기", CPx(1330f, 650f), () => !hidden, () => { panel = new VendingPanel(); }, "vending", 1.8f);
         AddObj("과실로 돌아가기", CPx(1200f, 570f), () => !hidden, () => Teleport(6.1f, 2.0f), "door", 1.8f);
@@ -579,6 +580,8 @@ public class GameController : MonoBehaviour
         if (panel == null)
         {
             Move(dt);
+            if (state != State.Play) return;
+            CheckDeathZone();
             if (Pressed(KeyCode.F) || clickPending) TryInteract();
         }
         UpdateVisuals(dt);
@@ -613,13 +616,28 @@ public class GameController : MonoBehaviour
         if (Held(KeyCode.A) || Held(KeyCode.LeftArrow)) d.x -= 1;
         if (Held(KeyCode.D) || Held(KeyCode.RightArrow)) d.x += 1;
         if (d == Vector2.zero) return;
+        float speed = 5f;
+        if (pos.x > 20f)
+        {
+            // 복도: SHIFT를 누르지 않고 이동하면 발소리 때문에 경비에게 발각
+            if (!(Held(KeyCode.LeftShift) || Held(KeyCode.RightShift))) { EndGame(EndKind.Run); return; }
+            speed = 2.6f;
+        }
         moving = true;
-        d = d.normalized * 5f * dt;
+        d = d.normalized * speed * dt;
         if (d.x != 0f) facingLeft = d.x < 0f;
         Vector2 n = new Vector2(pos.x + d.x, pos.y);
         if (!Blocked(n)) pos = n;
         n = new Vector2(pos.x, pos.y + d.y);
         if (!Blocked(n)) pos = n;
+    }
+
+    // 복도 끝의 어두운 곳(공대 과방)에 닿으면 즉사
+    void CheckDeathZone()
+    {
+        if (pos.x <= 20f) return;
+        float px = (pos.x - CorrOffset.x) * 100f + 960f;
+        if (px < 500f) EndGame(EndKind.Dead);
     }
 
     Obj Nearest()
@@ -749,6 +767,12 @@ public class GameController : MonoBehaviour
             UI.Text(r, "[F] " + o.label, 20, Color.white, TextAnchor.MiddleCenter, true);
         }
 
+        if (pos.x > 20f && !guardWarn)
+        {
+            Rect hint = new Rect((W - 900) / 2, 18, 900, 44);
+            UI.Fill(hint, new Color(0, 0, 0, 0.7f));
+            UI.Text(hint, "복도: SHIFT를 누른 채 이동!   어두운 복도 끝(공대 과방)은 즉사", 22, UI.Yellow, TextAnchor.MiddleCenter, true);
+        }
         if (guardWarn)
         {
             Vector2 g = new Vector2(W / 2f, 120f);
@@ -803,6 +827,18 @@ public class GameController : MonoBehaviour
         {
             title = "경비 아저씨에게 발각";
             body = "야작 신청서 미소지 → 퇴실 → 게임 오버. 과제는 저장하지 못한 채로 남았다.";
+            col = UI.Red;
+        }
+        else if (endKind == EndKind.Run)
+        {
+            title = "경비 아저씨에게 발각";
+            body = "복도에서 발소리를 냈다. SHIFT를 누른 채 조심조심 이동해야 한다.";
+            col = UI.Red;
+        }
+        else if (endKind == EndKind.Dead)
+        {
+            title = "공대 과방에 닿았다";
+            body = "복도 끝 어두운 곳은 공대 과방이다. 닿는 순간 즉사...";
             col = UI.Red;
         }
         else
