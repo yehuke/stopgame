@@ -88,6 +88,21 @@ public class GameController : MonoBehaviour
     const float FadeTime = 1.6f;
     float fadeLeft;
 
+    // 플레이 중 반복 재생되는 배경음악
+    AudioSource bgm;
+    void StartBgm()
+    {
+        if (bgm == null)
+        {
+            bgm = gameObject.AddComponent<AudioSource>();
+            bgm.clip = Resources.Load<AudioClip>("Audio/CTRL_S");
+            bgm.loop = true;
+            bgm.playOnAwake = false;
+            bgm.volume = 0.6f;
+        }
+        if (bgm.clip != null && !bgm.isPlaying) bgm.Play();
+    }
+
     void Awake()
     {
         Application.targetFrameRate = 60;
@@ -95,7 +110,7 @@ public class GameController : MonoBehaviour
         BuildObjects();
         BuildEvents();
         UpdateCamera();
-        if (skipToPlay) { skipToPlay = false; state = State.Play; fadeLeft = FadeTime; }
+        if (skipToPlay) { skipToPlay = false; state = State.Play; fadeLeft = FadeTime; StartBgm(); }
     }
 
     public bool Pressed(KeyCode k) { return pressed.Contains(k); }
@@ -519,6 +534,7 @@ public class GameController : MonoBehaviour
         state = State.Ending;
         panel = null;
         StopAllCoroutines();
+        if (bgm != null) bgm.Stop();
     }
 
     void Restart(bool toPlay)
@@ -554,7 +570,7 @@ public class GameController : MonoBehaviour
                 break;
             case State.Intro:
                 TickPanel();
-                if (panel == null) { state = State.Play; fadeLeft = FadeTime; }
+                if (panel == null) { state = State.Play; fadeLeft = FadeTime; StartBgm(); }
                 break;
             case State.Play:
                 PlayUpdate(dt);
