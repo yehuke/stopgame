@@ -84,6 +84,10 @@ public class GameController : MonoBehaviour
     // 게임오버 후 "게임 다시하기"는 시작 화면/인트로를 건너뛰고 바로 맵으로
     static bool skipToPlay;
 
+    // 맵 진입 시 검정 화면에서 서서히 밝아지는 페이드 인
+    const float FadeTime = 1.6f;
+    float fadeLeft;
+
     void Awake()
     {
         Application.targetFrameRate = 60;
@@ -91,7 +95,7 @@ public class GameController : MonoBehaviour
         BuildObjects();
         BuildEvents();
         UpdateCamera();
-        if (skipToPlay) { skipToPlay = false; state = State.Play; }
+        if (skipToPlay) { skipToPlay = false; state = State.Play; fadeLeft = FadeTime; }
     }
 
     public bool Pressed(KeyCode k) { return pressed.Contains(k); }
@@ -537,6 +541,7 @@ public class GameController : MonoBehaviour
     {
         float dt = Time.deltaTime;
         if (toastLeft > 0f) toastLeft -= dt;
+        if (fadeLeft > 0f) fadeLeft -= dt;
 
         switch (state)
         {
@@ -549,7 +554,7 @@ public class GameController : MonoBehaviour
                 break;
             case State.Intro:
                 TickPanel();
-                if (panel == null) state = State.Play;
+                if (panel == null) { state = State.Play; fadeLeft = FadeTime; }
                 break;
             case State.Play:
                 PlayUpdate(dt);
@@ -777,6 +782,12 @@ public class GameController : MonoBehaviour
         }
 
         if (state == State.Ending) DrawEnding(W, H);
+
+        if (fadeLeft > 0f && state == State.Play)
+        {
+            float a = Mathf.Clamp01(fadeLeft / FadeTime);
+            UI.Fill(new Rect(0, 0, W, H), new Color(0, 0, 0, a * a * (3f - 2f * a)));
+        }
     }
 
     Texture2D titleTex;
