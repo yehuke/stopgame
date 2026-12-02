@@ -505,7 +505,7 @@ public class ComicPanel : Panel
     }
 }
 
-// ------------------------------------------------------------------ 교양 퀴즈
+// ------------------------------------------------------------------ 교양 출석 대체 과제
 public class QuizPanel : Panel
 {
     static readonly string[] Q =
@@ -533,7 +533,7 @@ public class QuizPanel : Panel
     public override void Draw(GameController g, float W, float H)
     {
         Rect w = Win(W, H, 1000, 560);
-        UI.Window(w, "이러닝 중간고사 TEST : E-SPORTS의 역사");
+        UI.Window(w, "교양 출석 대체 과제 : E-SPORTS의 역사");
         if (!finished)
         {
             UI.Text(new Rect(w.x + 40, w.y + 70, 920, 40), (q + 1) + " / 4.  " + Q[q], 28, Color.white, TextAnchor.UpperLeft, true);
@@ -545,7 +545,7 @@ public class QuizPanel : Panel
                     if (i == A[q])
                     {
                         q++;
-                        if (q >= 4) { finished = true; msg = "모든 문제를 맞혔다!"; }
+                        if (q >= 4) { finished = true; msg = "모든 문항을 맞혔다!"; }
                         else msg = "정답!";
                     }
                     else msg = "오답! 서적에서 다시 찾아보자.";
@@ -555,7 +555,7 @@ public class QuizPanel : Panel
         }
         else
         {
-            UI.Text(new Rect(w.x, w.y + 200, w.width, 60), "퀴즈 완료!", 40, UI.Green, TextAnchor.MiddleCenter, true);
+            UI.Text(new Rect(w.x, w.y + 200, w.width, 60), "출석 대체 과제 완료!", 40, UI.Green, TextAnchor.MiddleCenter, true);
             if (UI.Btn(new Rect(w.xMax - 260, w.yMax - 70, 220, 46), "과제 완료", 22))
             {
                 g.Complete(3);

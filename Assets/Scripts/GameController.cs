@@ -900,7 +900,7 @@ public class GameController : MonoBehaviour
         if (done[2]) rows.Add(new TaskRow { text = "만화 (액정 타블렛)", done = true });
         else if (comicStep < 1) rows.Add(new TaskRow { text = "만화 1/2: 글자 배치 (액정 타블렛)" });
         else rows.Add(new TaskRow { text = "만화 2/2: 컷 순서 맞추기 (액정 타블렛)" });
-        rows.Add(new TaskRow { text = "교양 퀴즈 (사과패드)", done = done[3] });
+        rows.Add(new TaskRow { text = "교양 출석 대체 과제 (사과패드)", done = done[3] });
         if (DoneCount() >= 4) rows.Add(new TaskRow { text = "TLS에 과제 제출 (승준이의 노트북)" });
 
         float w = 330f, rowH = 30f;
