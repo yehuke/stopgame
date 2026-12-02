@@ -352,16 +352,18 @@ public class AePanel : Panel
 // ------------------------------------------------------------------ 만화 (컷 재배열 + 빈칸)
 public class ComicPanel : Panel
 {
+    // step 0: 글자 배치(빈칸) -> step 1: 해금 화면 -> step 2: 컷 순서 맞추기
     int step;
     readonly int[] order = { 2, 0, 3, 1 };
     readonly string[] story = { "눈을 뜬 이현", "휴대폰을 켜본다", "고백했던 기억", "부끄러운 미소" };
     readonly List<int> clicked = new List<int>();
-    string msg = "STEP 01. 이야기의 흐름에 맞게 컷을 순서대로 눌러라.";
+    string msg = "STEP 01. 단어를 고른 뒤 빈칸을 눌러 이야기를 완성하라.";
     readonly string[] words = { "미소", "아침", "고백", "휴대폰", "일" };
     readonly int[] fill = { -1, -1, -1, -1, -1 };
     readonly int[] ans = { 1, 4, 3, 2, 0 };
     int sel = -1;
-    bool finished;
+    bool finished;      // 현재 단계 완료 여부
+    float unlockT;      // 해금 연출 시간
 
     public override bool IsMission { get { return true; } }
 
@@ -369,43 +371,12 @@ public class ComicPanel : Panel
     {
         Rect w = Win(W, H, 1000, 560);
         UI.Window(w, "만화 - 학과 소유의 액정타블렛");
+
+        if (step == 1) { DrawUnlock(w); return; }
+
         UI.Text(new Rect(w.x + 40, w.y + 60, 920, 30), msg, 19, finished ? UI.Green : UI.Gray);
 
         if (step == 0)
-        {
-            for (int i = 0; i < 4; i++)
-            {
-                Rect c = new Rect(w.x + 40 + i * 232, w.y + 130, 210, 230);
-                UI.Fill(c, new Color(0.93f, 0.94f, 1f));
-                UI.Outline(c, new Color(0.15f, 0.2f, 0.9f), 3f);
-                UI.Fill(new Rect(c.x + 20, c.y + 20, c.width - 40, 120), new Color(0.15f, 0.2f, 0.9f, 0.18f));
-                UI.Text(new Rect(c.x + 10, c.y + 150, c.width - 20, 60), story[order[i]], 20, UI.Ink, TextAnchor.MiddleCenter, true, true);
-                int at = clicked.IndexOf(order[i]);
-                if (at >= 0)
-                {
-                    UI.Fill(new Rect(c.x + 8, c.y + 8, 36, 36), UI.Green);
-                    UI.Text(new Rect(c.x + 8, c.y + 8, 36, 36), (at + 1).ToString(), 22, UI.Ink, TextAnchor.MiddleCenter, true);
-                }
-                if (UI.Clicked(c) && at < 0)
-                {
-                    if (order[i] == clicked.Count)
-                    {
-                        clicked.Add(order[i]);
-                        if (clicked.Count == 4)
-                        {
-                            step = 1;
-                            msg = "STEP 02. 단어를 고른 뒤 빈칸을 눌러 이야기를 완성하라.";
-                        }
-                    }
-                    else
-                    {
-                        clicked.Clear();
-                        msg = "순서가 맞지 않다. 처음부터 다시!";
-                    }
-                }
-            }
-        }
-        else
         {
             float x, y = w.y + 120;
             x = w.x + 40; Seg(ref x, y, "어느 날 "); Blank(ref x, y, 0); Seg(ref x, y, ", 이현은 눈을 떴다.");
@@ -422,14 +393,78 @@ public class ComicPanel : Panel
             {
                 bool ok = true;
                 for (int i = 0; i < 5; i++) if (fill[i] != ans[i]) ok = false;
-                if (ok) { finished = true; msg = "이야기가 완성됐다!"; }
+                if (ok) { finished = true; msg = "STEP 01 완료!"; }
                 else msg = "아직 맞지 않는 단어가 있다.";
+            }
+            if (finished && UI.Btn(new Rect(w.xMax - 260, w.yMax - 70, 220, 46), "다음", 22))
+            {
+                step = 1; finished = false; unlockT = 0f;
+            }
+        }
+        else
+        {
+            for (int i = 0; i < 4; i++)
+            {
+                Rect c = new Rect(w.x + 40 + i * 232, w.y + 130, 210, 230);
+                UI.Fill(c, new Color(0.93f, 0.94f, 1f));
+                UI.Outline(c, new Color(0.15f, 0.2f, 0.9f), 3f);
+                UI.Fill(new Rect(c.x + 20, c.y + 20, c.width - 40, 120), new Color(0.15f, 0.2f, 0.9f, 0.18f));
+                UI.Text(new Rect(c.x + 10, c.y + 150, c.width - 20, 60), story[order[i]], 20, UI.Ink, TextAnchor.MiddleCenter, true, true);
+                int at = clicked.IndexOf(order[i]);
+                if (at >= 0)
+                {
+                    UI.Fill(new Rect(c.x + 8, c.y + 8, 36, 36), UI.Green);
+                    UI.Text(new Rect(c.x + 8, c.y + 8, 36, 36), (at + 1).ToString(), 22, UI.Ink, TextAnchor.MiddleCenter, true);
+                }
+                if (!finished && UI.Clicked(c) && at < 0)
+                {
+                    if (order[i] == clicked.Count)
+                    {
+                        clicked.Add(order[i]);
+                        if (clicked.Count == 4) { finished = true; msg = "이야기가 완성됐다!"; }
+                    }
+                    else
+                    {
+                        clicked.Clear();
+                        msg = "순서가 맞지 않다. 처음부터 다시!";
+                    }
+                }
             }
             if (finished && UI.Btn(new Rect(w.xMax - 260, w.yMax - 70, 220, 46), "과제 완료", 22))
             {
                 g.Complete(2);
                 close = true;
             }
+        }
+    }
+
+    // STEP 01 완료 -> STEP 02 가 잠금에서 풀리는 연출
+    void DrawUnlock(Rect w)
+    {
+        unlockT += Time.unscaledDeltaTime;
+        bool open = unlockT > 0.9f;
+
+        Rect a = new Rect(w.x + 60, w.y + 150, 400, 230);
+        Rect b = new Rect(w.x + 540, w.y + 150, 400, 230);
+
+        UI.Fill(a, new Color(0.2f, 0.45f, 0.3f, 0.35f));
+        UI.Outline(a, UI.Green, 3f);
+        UI.Text(new Rect(a.x, a.y + 40, a.width, 40), "STEP 01", 26, UI.Green, TextAnchor.MiddleCenter, true);
+        UI.Text(new Rect(a.x, a.y + 100, a.width, 40), "글자 배치", 22, Color.white, TextAnchor.MiddleCenter);
+        UI.Text(new Rect(a.x, a.y + 160, a.width, 40), "완료", 24, UI.Green, TextAnchor.MiddleCenter, true);
+
+        UI.Fill(b, open ? new Color(0.15f, 0.2f, 0.9f, 0.35f) : new Color(0f, 0f, 0f, 0.35f));
+        UI.Outline(b, open ? UI.Yellow : UI.Gray, 3f);
+        UI.Text(new Rect(b.x, b.y + 40, b.width, 40), "STEP 02", 26, open ? UI.Yellow : UI.Gray, TextAnchor.MiddleCenter, true);
+        UI.Text(new Rect(b.x, b.y + 100, b.width, 40), "컷 순서 맞추기", 22, open ? Color.white : UI.Gray, TextAnchor.MiddleCenter);
+        UI.Text(new Rect(b.x, b.y + 160, b.width, 40), open ? "해금!" : "잠금 해제 중...", 24, open ? UI.Yellow : UI.Gray, TextAnchor.MiddleCenter, true);
+
+        UI.Text(new Rect(w.x + 40, w.y + 60, 920, 30), open ? "다음 단계가 해금되었다." : "STEP 01 클리어!", 19, UI.Green);
+
+        if (open && UI.Btn(new Rect(w.xMax - 280, w.yMax - 70, 240, 46), "STEP 02 시작", 22))
+        {
+            step = 2;
+            msg = "STEP 02. 이야기의 흐름에 맞게 컷을 순서대로 눌러라.";
         }
     }
 
