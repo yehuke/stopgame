@@ -793,8 +793,9 @@ public class GameController : MonoBehaviour
 
         if (panel != null)
         {
-            panel.Draw(this, W, H);
-            if (panel.close) panel = null;
+            Panel cur = panel;
+            cur.Draw(this, W, H);
+            if (cur.close && panel == cur) panel = null;
         }
 
         if (toastLeft > 0f && state != State.Ending)
