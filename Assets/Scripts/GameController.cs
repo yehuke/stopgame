@@ -364,7 +364,7 @@ public class GameController : MonoBehaviour
             else { laptopOff = true; Toast("노트북을 껐다! 얼른 침낭으로 숨자!", 3f); }
             return;
         }
-        if (blackout) { Toast("정전이다! 책상 아래 전기코드부터 연결하자."); return; }
+        if (blackout) { Toast("정전으로 컴퓨터가 꺼졌다! 얼른 전기코드를 연결해 전원을 켜야 한다.", 3.5f); return; }
         panel = new NotebookPanel();
     }
 
@@ -377,11 +377,13 @@ public class GameController : MonoBehaviour
         else if (i == 3) panel = new QuizPanel();
     }
 
+    public bool LowFocus { get { return focus <= 30f; } }
+
     public bool CanWork()
     {
-        if (blackout) { Toast("정전이다! 책상 아래 전기코드부터 연결하자."); return false; }
+        if (blackout) { Toast("정전으로 컴퓨터가 꺼졌다! 얼른 전기코드를 연결해 전원을 켜야 한다.", 3.5f); return false; }
         if (guardWarn) { Toast("경비 아저씨가 온다! 침낭으로 숨자!"); return false; }
-        if (focus <= 0.5f) { Toast("집중력이 바닥났다... 복도 자판기에서 음료를 마시자."); return false; }
+        if (LowFocus) { Toast("집중력이 떨어져서 과제를 할 수 없다! 복도 자판기에서 에너지 음료를 마시자.", 3.5f); return false; }
         return true;
     }
 
@@ -451,8 +453,8 @@ public class GameController : MonoBehaviour
     // ---------------------------------------------------------------- 이벤트
     void BuildEvents()
     {
-        events.Add(new Ev { t = 50f, act = () => { blackout = true; Toast("정전! 책상 아래 전기코드를 연결해야 한다.", 4f); } });
-        events.Add(new Ev { t = 200f, act = () => { focus = Mathf.Min(focus, 22f); focusMul = 3f; Toast("집중력이 떨어진다... 자판기에서 음료를 마시자.", 4f); } });
+        events.Add(new Ev { t = 50f, act = () => { blackout = true; if (panel != null && panel.IsMission) panel = null; Toast("정전으로 컴퓨터가 꺼졌다!! 얼른 책상 아래 전기코드를 연결해 전원을 켜고 다시 과제를 하자!", 5f); } });
+        events.Add(new Ev { t = 200f, act = () => { focus = Mathf.Min(focus, 22f); focusMul = 3f; if (panel != null && panel.IsMission) panel = null; Toast("집중력이 바닥났다... 걸음이 느려지고 앞이 흐릿하다. 복도 자판기에서 에너지 음료를 마셔야 한다!", 5f); } });
     }
 
     IEnumerator GuardRoutine()
@@ -678,11 +680,12 @@ public class GameController : MonoBehaviour
         if (Held(KeyCode.D) || Held(KeyCode.RightArrow)) d.x += 1;
         if (d == Vector2.zero) return;
         float speed = 5f;
+        if (LowFocus) speed *= 0.4f; // 집중력이 떨어지면 걸음이 매우 느려진다
         if (pos.x > 20f)
         {
             // 복도: SHIFT를 누르지 않고 이동하면 발소리 때문에 경비에게 발각
             if (!(Held(KeyCode.LeftShift) || Held(KeyCode.RightShift))) { EndGame(EndKind.Run); return; }
-            speed = 2.6f;
+            speed = LowFocus ? 1.2f : 2.6f;
         }
         moving = true;
         d = d.normalized * speed * dt;
@@ -782,6 +785,8 @@ public class GameController : MonoBehaviour
         }
 
         if (blackout && state == State.Play) UI.Fill(new Rect(0, 0, W, H), new Color(0, 0, 0, 0.66f));
+        if (LowFocus && state == State.Play && !blackout)
+            UI.Fill(new Rect(0, 0, W, H), new Color(0, 0, 0, Mathf.Lerp(0.4f, 0.78f, 1f - Mathf.Clamp01(focus / 30f))));
 
         if (state == State.Play || state == State.Intro) DrawOverlays(W, H, s);
         DrawHud(W, H);
@@ -794,7 +799,7 @@ public class GameController : MonoBehaviour
 
         if (toastLeft > 0f && state != State.Ending)
         {
-            Rect tr = new Rect((W - 760) / 2, H - 70, 760, 44);
+            Rect tr = new Rect((W - 1040) / 2, H - 70, 1040, 44);
             UI.Fill(tr, new Color(0, 0, 0, 0.75f));
             UI.Text(tr, toastText, 20, Color.white, TextAnchor.MiddleCenter, true);
         }
@@ -892,8 +897,8 @@ public class GameController : MonoBehaviour
             string t = pos.x > 20f ? "교실로 돌아가기" : (laptopOff ? "침낭에 숨기" : "노트북 끄고 침낭에 숨기");
             rows.Add(new TaskRow { text = "경비 접근! " + t + " (" + Mathf.CeilToInt(warnLeft) + ")", alert = true });
         }
-        if (blackout) rows.Add(new TaskRow { text = "정전! 전기코드 연결하기", alert = true });
-        if (focus <= 30f) rows.Add(new TaskRow { text = "집중력 하락: 복도 자판기에서 음료 마시기", alert = true });
+        if (blackout) rows.Add(new TaskRow { text = "정전! 컴퓨터가 꺼졌다: 전기코드 연결하기", alert = true });
+        if (focus <= 30f) rows.Add(new TaskRow { text = "집중력 바닥: 복도 자판기에서 에너지 음료 마시기", alert = true });
         // 기본 과제
         rows.Add(new TaskRow { text = "3D 모델링 (상협이의 데스크톱)", done = done[0] });
         rows.Add(new TaskRow { text = "에펙 렌더링 (승준이의 노트북)", done = done[1] });
@@ -903,7 +908,7 @@ public class GameController : MonoBehaviour
         rows.Add(new TaskRow { text = "교양 출석 대체 과제 (사과패드)", done = done[3] });
         if (DoneCount() >= 4) rows.Add(new TaskRow { text = "TLS에 과제 제출 (승준이의 노트북)" });
 
-        float w = 330f, rowH = 30f;
+        float w = 410f, rowH = 30f;
         float h = 40f + rows.Count * rowH;
         Rect box = new Rect(W - w - 20, 20, w, h);
         UI.Fill(box, new Color(0.04f, 0.05f, 0.14f, 0.88f));
