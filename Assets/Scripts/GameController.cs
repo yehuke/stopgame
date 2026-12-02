@@ -20,6 +20,7 @@ public class GameController : MonoBehaviour
     public float gameMin;
     public bool[] done = new bool[4]; // 0 모델링, 1 에펙, 2 만화, 3 교양
     public bool blackout;
+    public int comicStep; // 0: 글자 배치 진행 중, 1: 글자 배치 완료(컷 순서 해금), 2: 만화 완료
     public float focus = 100f;
     float focusMul = 1f;
     [NonSerialized] public Panel panel;
@@ -387,6 +388,7 @@ public class GameController : MonoBehaviour
     public void Complete(int i)
     {
         done[i] = true;
+        if (i == 2) comicStep = 2;
         int n = 0;
         for (int k = 0; k < 4; k++) if (done[k]) n++;
         Toast(n >= 4 ? "모든 과제 완료! 노트북에서 TLS에 제출하자." : "과제 완료! (" + n + " / 4)");
@@ -873,8 +875,49 @@ public class GameController : MonoBehaviour
         UI.Text(new Rect(38, 98, 60, 22), "집중력", 14, UI.Gray, TextAnchor.MiddleLeft);
         UI.Fill(new Rect(100, 106, 206, 8), new Color(1, 1, 1, 0.2f));
         UI.Fill(new Rect(100, 106, 206 * (focus / 100f), 8), focus > 30f ? UI.Yellow : UI.Red);
+        if (state == State.Play) DrawTaskList(W);
         if (state == State.Play && panel == null)
             UI.Text(new Rect(20, H - 40, 600, 28), "WASD 이동  ·  F / 마우스 클릭: 상호작용", 16, UI.Gray);
+    }
+
+    // ---------------------------------------------------------------- 오른쪽 위 미션 목록
+    struct TaskRow { public string text; public bool done; public bool alert; }
+
+    void DrawTaskList(float W)
+    {
+        List<TaskRow> rows = new List<TaskRow>();
+        // 돌발 이벤트: 평소에는 없다가 사건이 생기면 나타난다
+        if (guardWarn)
+        {
+            string t = pos.x > 20f ? "교실로 돌아가기" : (laptopOff ? "침낭에 숨기" : "노트북 끄고 침낭에 숨기");
+            rows.Add(new TaskRow { text = "경비 접근! " + t + " (" + Mathf.CeilToInt(warnLeft) + ")", alert = true });
+        }
+        if (blackout) rows.Add(new TaskRow { text = "정전! 전기코드 연결하기", alert = true });
+        if (focus <= 30f) rows.Add(new TaskRow { text = "집중력 하락: 복도 자판기에서 음료 마시기", alert = true });
+        // 기본 과제
+        rows.Add(new TaskRow { text = "3D 모델링 (상협이의 데스크톱)", done = done[0] });
+        rows.Add(new TaskRow { text = "에펙 렌더링 (승준이의 노트북)", done = done[1] });
+        if (done[2]) rows.Add(new TaskRow { text = "만화 (액정 타블렛)", done = true });
+        else if (comicStep < 1) rows.Add(new TaskRow { text = "만화 1/2: 글자 배치 (액정 타블렛)" });
+        else rows.Add(new TaskRow { text = "만화 2/2: 컷 순서 맞추기 (액정 타블렛)" });
+        rows.Add(new TaskRow { text = "교양 퀴즈 (사과패드)", done = done[3] });
+        if (DoneCount() >= 4) rows.Add(new TaskRow { text = "TLS에 과제 제출 (승준이의 노트북)" });
+
+        float w = 330f, rowH = 30f;
+        float h = 40f + rows.Count * rowH;
+        Rect box = new Rect(W - w - 20, 20, w, h);
+        UI.Fill(box, new Color(0.04f, 0.05f, 0.14f, 0.88f));
+        UI.Fill(new Rect(box.x, box.y, 4, h), UI.Yellow);
+        UI.Text(new Rect(box.x + 18, box.y + 6, w - 30, 28), "해야 할 일", 18, UI.Yellow, TextAnchor.MiddleLeft, true);
+        for (int i = 0; i < rows.Count; i++)
+        {
+            TaskRow r = rows[i];
+            float y = box.y + 36 + i * rowH;
+            Color c = r.done ? UI.Green : (r.alert ? UI.Red : Color.white);
+            if (r.alert && Mathf.Repeat(Time.time, 1f) < 0.5f) c = Color.white;
+            UI.Text(new Rect(box.x + 18, y, 24, rowH), r.done ? "v" : (r.alert ? "!" : "-"), 16, c, TextAnchor.MiddleLeft, true);
+            UI.Text(new Rect(box.x + 40, y, w - 50, rowH), r.text, 15, c, TextAnchor.MiddleLeft);
+        }
     }
 
     void DrawEnding(float W, float H)

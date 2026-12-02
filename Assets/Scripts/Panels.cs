@@ -364,6 +364,7 @@ public class ComicPanel : Panel
     int sel = -1;
     bool finished;      // 현재 단계 완료 여부
     float unlockT;      // 해금 연출 시간
+    bool init;
 
     public override bool IsMission { get { return true; } }
 
@@ -371,6 +372,11 @@ public class ComicPanel : Panel
     {
         Rect w = Win(W, H, 1000, 560);
         UI.Window(w, "만화 - 학과 소유의 액정타블렛");
+        if (!init)
+        {
+            init = true;
+            if (g.comicStep >= 1) { step = 2; msg = "STEP 02. 이야기의 흐름에 맞게 컷을 순서대로 눌러라."; }
+        }
 
         if (step == 1) { DrawUnlock(w); return; }
 
@@ -384,6 +390,11 @@ public class ComicPanel : Panel
             y += 56; x = w.x + 40; Seg(ref x, y, "좋아하던 아이에게 "); Blank(ref x, y, 3); Seg(ref x, y, "을 했고, 받아주었던 기억.");
             y += 56; x = w.x + 40; Seg(ref x, y, "꿈이 아니라 현실이라는 걸 확인한 이현은 부끄러운 "); Blank(ref x, y, 4); Seg(ref x, y, "를 짓는다.");
 
+            Rect lk = new Rect(w.x + 40, w.yMax - 70, 330, 46);
+            UI.Fill(lk, new Color(0f, 0f, 0f, 0.35f));
+            UI.Outline(lk, UI.Gray, 2f);
+            UI.Text(lk, "STEP 02  컷 순서 맞추기  (잠김)", 18, UI.Gray, TextAnchor.MiddleCenter);
+
             for (int i = 0; i < 5; i++)
             {
                 Rect b = new Rect(w.x + 60 + i * 150, w.y + 390, 130, 46);
@@ -393,7 +404,7 @@ public class ComicPanel : Panel
             {
                 bool ok = true;
                 for (int i = 0; i < 5; i++) if (fill[i] != ans[i]) ok = false;
-                if (ok) { finished = true; msg = "STEP 01 완료!"; }
+                if (ok) { finished = true; g.comicStep = 1; msg = "STEP 01 완료!"; }
                 else msg = "아직 맞지 않는 단어가 있다.";
             }
             if (finished && UI.Btn(new Rect(w.xMax - 260, w.yMax - 70, 220, 46), "다음", 22))
