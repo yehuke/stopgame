@@ -89,39 +89,6 @@ public class GameController : MonoBehaviour
     const float FadeTime = 1.6f;
     float fadeLeft;
 
-    // 발소리 효과음 (승준이 / 경비 아저씨가 걸을 때만 반복 재생)
-    AudioSource stepSrc, guardStepSrc;
-    Vector3 lastGuardPos;
-
-    AudioSource MakeStepSource(float vol, float pitch)
-    {
-        AudioSource a = gameObject.AddComponent<AudioSource>();
-        a.clip = Resources.Load<AudioClip>("Audio/footsteps");
-        a.loop = true;
-        a.playOnAwake = false;
-        a.volume = vol;
-        a.pitch = pitch;
-        return a;
-    }
-
-    void UpdateFootsteps()
-    {
-        if (stepSrc == null) { stepSrc = MakeStepSource(0.5f, 1f); guardStepSrc = MakeStepSource(0.6f, 0.85f); }
-        bool play = state == State.Play;
-        bool pm = play && moving && !hidden;
-        bool gm = play && guardT != null && guardT.gameObject.activeSelf && (guardT.position - lastGuardPos).sqrMagnitude > 1e-6f;
-        if (guardT != null) lastGuardPos = guardT.position;
-        SetStep(stepSrc, pm);
-        SetStep(guardStepSrc, gm);
-    }
-
-    static void SetStep(AudioSource a, bool on)
-    {
-        if (a.clip == null) return;
-        if (on && !a.isPlaying) a.Play();
-        else if (!on && a.isPlaying) a.Stop();
-    }
-
     // 플레이 중 반복 재생되는 배경음악
     AudioSource bgm;
     void StartBgm()
@@ -616,7 +583,6 @@ public class GameController : MonoBehaviour
                 if (Pressed(KeyCode.R)) Restart(true);
                 break;
         }
-        UpdateFootsteps();
         pressed.Clear();
         clickPending = false;
     }
