@@ -175,40 +175,57 @@ public class SubmitPanel : Panel
 // ------------------------------------------------------------------ 3D 모델링 (드래그 앤 드롭)
 public class ModelingPanel : Panel
 {
+    // 원본 이미지(483x605) 안에서 각 파츠가 차지하는 영역(px)
     class P
     {
         public string n;
-        public Color c, stripe;
-        public Rect target, home;
+        public Texture2D tex;
+        public RectInt bb;   // 원본 이미지 기준 영역
+        public Vector2 home; // 파츠 영역 안쪽(Parts) 배치 위치(창 기준)
         public bool placed;
     }
 
+    const float ImgW = 483f, ImgH = 605f;
+    const float S = 0.66f;                 // 화면 배율
+    static readonly Rect Stage = new Rect(140, 90, 320, 400); // 완성될 모델 영역(창 기준)
+
     readonly List<P> parts = new List<P>();
+    Texture2D baseTex;
     P drag;
     Vector2 grab;
     bool finished;
 
     public override bool IsMission { get { return true; } }
 
+    static Texture2D Tex(string n) { return Resources.Load<Texture2D>("Art/Modeling/" + n); }
+
     public ModelingPanel()
     {
-        Color black = new Color(0.12f, 0.11f, 0.14f);
-        Color yel = new Color(0.95f, 0.75f, 0.25f);
-        parts.Add(new P { n = "신발", c = new Color(0.95f, 0.93f, 0.9f), stripe = new Color(0.95f, 0.93f, 0.9f), target = new Rect(255, 432, 90, 32), home = new Rect(640, 150, 90, 32) });
-        parts.Add(new P { n = "머리카락", c = new Color(0.43f, 0.27f, 0.23f), stripe = new Color(0.93f, 0.75f, 0.47f), target = new Rect(255, 118, 90, 42), home = new Rect(780, 140, 90, 42) });
-        parts.Add(new P { n = "바지", c = new Color(0.26f, 0.4f, 0.63f), stripe = new Color(0.26f, 0.4f, 0.63f), target = new Rect(260, 330, 80, 100), home = new Rect(640, 240, 80, 100) });
-        parts.Add(new P { n = "재킷", c = black, stripe = yel, target = new Rect(255, 225, 90, 100), home = new Rect(760, 250, 90, 100) });
-        parts.Add(new P { n = "오른팔", c = black, stripe = yel, target = new Rect(350, 225, 38, 95), home = new Rect(880, 250, 38, 95) });
-        parts.Add(new P { n = "왼팔", c = black, stripe = yel, target = new Rect(212, 225, 38, 95), home = new Rect(700, 400, 38, 95) });
+        baseTex = Tex("base");
+        parts.Add(new P { n = "머리", tex = Tex("head"), bb = new RectInt(85, 46, 281, 252), home = new Vector2(575, 128) });
+        parts.Add(new P { n = "몸통", tex = Tex("body"), bb = new RectInt(158, 287, 154, 145), home = new Vector2(800, 140) });
+        parts.Add(new P { n = "왼팔", tex = Tex("arm_l"), bb = new RectInt(61, 270, 126, 69), home = new Vector2(575, 340) });
+        parts.Add(new P { n = "오른팔", tex = Tex("arm_r"), bb = new RectInt(275, 283, 140, 83), home = new Vector2(690, 340) });
+        parts.Add(new P { n = "왼다리", tex = Tex("leg_l"), bb = new RectInt(146, 420, 88, 120), home = new Vector2(820, 300) });
+        parts.Add(new P { n = "오른다리", tex = Tex("leg_r"), bb = new RectInt(232, 419, 84, 138), home = new Vector2(895, 300) });
     }
 
-    static Rect Off(Rect r, Rect w) { return new Rect(r.x + w.x, r.y + w.y, r.width, r.height); }
-
-    void DrawPart(P p, Rect r)
+    // 파츠 영역의 화면상 위치(완성 위치)
+    Rect Target(P p, Rect w)
     {
-        UI.Fill(r, p.c);
-        if (p.stripe != p.c) UI.Fill(new Rect(r.x + 4, r.y, 5, r.height), p.stripe);
-        UI.Outline(r, new Color(0, 0, 0, 0.35f), 1.5f);
+        float ox = w.x + Stage.x + (Stage.width - ImgW * S) / 2f;
+        float oy = w.y + Stage.y;
+        return new Rect(ox + p.bb.x * S, oy + p.bb.y * S, p.bb.width * S, p.bb.height * S);
+    }
+
+    Rect Home(P p, Rect w) { return new Rect(w.x + p.home.x, w.y + p.home.y, p.bb.width * S, p.bb.height * S); }
+
+    // 원본 이미지에서 파츠 영역만 잘라서 그린다
+    static void DrawCrop(P p, Rect r)
+    {
+        if (p.tex == null) return;
+        Rect uv = new Rect(p.bb.x / ImgW, 1f - (p.bb.y + p.bb.height) / ImgH, p.bb.width / ImgW, p.bb.height / ImgH);
+        GUI.DrawTextureWithTexCoords(r, p.tex, uv, true);
     }
 
     public override void Draw(GameController g, float W, float H)
@@ -216,13 +233,14 @@ public class ModelingPanel : Panel
         Rect w = Win(W, H, 1000, 600);
         UI.Window(w, "3D 모델링 - 상협이의 데스크톱");
         UI.Text(new Rect(w.x + 40, w.y + 56, 900, 30), "회색 베이스 모델에 알맞은 컬러 파츠를 드래그 앤 드롭하여 캐릭터를 완성하자", 17, UI.Gray);
-        UI.Fill(new Rect(w.x + 150, w.y + 90, 300, 400), new Color(1, 1, 1, 0.06f));
+        UI.Fill(new Rect(w.x + 140, w.y + 90, 320, 400), new Color(1, 1, 1, 0.06f));
         UI.Fill(new Rect(w.x + 560, w.y + 90, 400, 440), new Color(1, 1, 1, 0.06f));
         UI.Text(new Rect(w.x + 560, w.y + 96, 400, 24), "  Parts", 16, UI.Gray);
 
-        // 회색 베이스
-        UI.Fill(Off(new Rect(260, 160, 80, 66), w), new Color(0.6f, 0.6f, 0.65f));
-        foreach (P p in parts) UI.Fill(Off(p.target, w), new Color(0.5f, 0.5f, 0.56f, p.placed ? 0f : 1f));
+        // 회색 베이스 + 완성된 파츠 (같은 크기의 이미지를 겹쳐 그리면 위치가 그대로 맞는다)
+        Rect full = new Rect(w.x + Stage.x + (Stage.width - ImgW * S) / 2f, w.y + Stage.y, ImgW * S, ImgH * S);
+        if (baseTex != null) GUI.DrawTexture(full, baseTex, ScaleMode.StretchToFill, true);
+        foreach (P p in parts) if (p.placed) DrawCrop(p, Target(p, w));
 
         Event e = Event.current;
         Vector2 m = e.mousePosition;
@@ -231,7 +249,7 @@ public class ModelingPanel : Panel
             for (int i = parts.Count - 1; i >= 0; i--)
             {
                 P p = parts[i];
-                Rect hr = Off(p.home, w);
+                Rect hr = Home(p, w);
                 if (!p.placed && hr.Contains(m))
                 {
                     drag = p;
@@ -243,8 +261,8 @@ public class ModelingPanel : Panel
         }
         if (e.type == EventType.MouseUp && drag != null)
         {
-            Rect t = Off(drag.target, w);
-            Rect hr = Off(drag.home, w);
+            Rect t = Target(drag, w);
+            Rect hr = Home(drag, w);
             Vector2 center = m - grab + new Vector2(hr.width / 2f, hr.height / 2f);
             Rect big = new Rect(t.x - 30, t.y - 30, t.width + 60, t.height + 60);
             if (big.Contains(center)) drag.placed = true;
@@ -255,18 +273,17 @@ public class ModelingPanel : Panel
         bool all = true;
         foreach (P p in parts)
         {
-            if (p.placed) { DrawPart(p, Off(p.target, w)); continue; }
+            if (p.placed) continue;
             all = false;
-            Rect hr = Off(p.home, w);
+            Rect hr = Home(p, w);
             if (p == drag) hr = new Rect(m.x - grab.x, m.y - grab.y, hr.width, hr.height);
-            DrawPart(p, hr);
-            UI.Text(new Rect(hr.x - 10, hr.yMax + 2, hr.width + 20, 22), p.n, 14, Color.white, TextAnchor.UpperCenter);
+            DrawCrop(p, hr);
         }
 
         if (all)
         {
             finished = true;
-            UI.Text(new Rect(w.x + 150, w.y + 500, 300, 30), "완성!", 24, UI.Green, TextAnchor.MiddleCenter, true);
+            UI.Text(new Rect(w.x + 140, w.y + 500, 320, 30), "완성!", 24, UI.Green, TextAnchor.MiddleCenter, true);
             if (UI.Btn(new Rect(w.xMax - 260, w.yMax - 66, 220, 46), "과제 완료", 22))
             {
                 g.Complete(0);
