@@ -263,9 +263,9 @@ public class ModelingPanel : Panel
         {
             Rect t = Target(drag, w);
             Rect hr = Home(drag, w);
-            Vector2 center = m - grab + new Vector2(hr.width / 2f, hr.height / 2f);
-            Rect big = new Rect(t.x - 30, t.y - 30, t.width + 60, t.height + 60);
-            if (big.Contains(center)) drag.placed = true;
+            // 파츠를 놓은 위치가 제자리와 거의 정확히 겹칠 때만 인정(자석 X). 아니면 원래 자리로 튕겨 돌아간다.
+            Vector2 pos = m - grab;
+            if (Mathf.Abs(pos.x - t.x) <= 12f && Mathf.Abs(pos.y - t.y) <= 12f) drag.placed = true;
             drag = null;
             e.Use();
         }
