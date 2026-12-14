@@ -64,6 +64,39 @@ public static class UI
         return s;
     }
 
+    static Texture2D circle;
+
+    static Texture2D Circle()
+    {
+        if (circle == null)
+        {
+            const int N = 128;
+            circle = new Texture2D(N, N, TextureFormat.RGBA32, false);
+            Color[] px2 = new Color[N * N];
+            for (int y = 0; y < N; y++)
+                for (int x = 0; x < N; x++)
+                {
+                    float dx = (x + 0.5f) / N * 2f - 1f, dy = (y + 0.5f) / N * 2f - 1f;
+                    float d = Mathf.Sqrt(dx * dx + dy * dy);
+                    px2[y * N + x] = new Color(1, 1, 1, Mathf.Clamp01((1f - d) * N * 0.5f));
+                }
+            circle.SetPixels(px2);
+            circle.filterMode = FilterMode.Bilinear;
+            circle.wrapMode = TextureWrapMode.Clamp;
+            circle.Apply();
+        }
+        return circle;
+    }
+
+    // 사각형 영역에 꽉 차는 타원 (가로세로가 같으면 원)
+    public static void Ellipse(Rect r, Color c)
+    {
+        Color old = GUI.color;
+        GUI.color = c;
+        GUI.DrawTexture(r, Circle());
+        GUI.color = old;
+    }
+
     public static void Fill(Rect r, Color c)
     {
         Color old = GUI.color;

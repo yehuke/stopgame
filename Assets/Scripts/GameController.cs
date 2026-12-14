@@ -205,6 +205,30 @@ public class GameController : MonoBehaviour
     // ---------------------------------------------------------------- 월드 생성
     static Color C(int r, int g, int b, float a = 1f) { return new Color(r / 255f, g / 255f, b / 255f, a); }
 
+    static Sprite ellipseSprite;
+    static Sprite EllipseSprite()
+    {
+        if (ellipseSprite == null)
+        {
+            const int N = 64;
+            Texture2D t = new Texture2D(N, N, TextureFormat.RGBA32, false);
+            Color[] px = new Color[N * N];
+            for (int y = 0; y < N; y++)
+                for (int x = 0; x < N; x++)
+                {
+                    float dx = (x + 0.5f) / N * 2f - 1f, dy = (y + 0.5f) / N * 2f - 1f;
+                    float d = Mathf.Sqrt(dx * dx + dy * dy);
+                    px[y * N + x] = new Color(1, 1, 1, Mathf.Clamp01((1f - d) * N * 0.5f));
+                }
+            t.SetPixels(px);
+            t.filterMode = FilterMode.Bilinear;
+            t.wrapMode = TextureWrapMode.Clamp;
+            t.Apply();
+            ellipseSprite = Sprite.Create(t, new Rect(0, 0, N, N), new Vector2(0.5f, 0.5f), N);
+        }
+        return ellipseSprite;
+    }
+
     static Sprite White()
     {
         if (whiteSprite == null)
@@ -239,7 +263,8 @@ public class GameController : MonoBehaviour
         v.transform.SetParent(root.transform, false);
         Color skin = C(250, 214, 180);
         int o = n == "Player" ? 20 : 22;
-        Box(root.transform, "shadow", new Vector2(0, -0.45f), new Vector2(0.75f, 0.22f), new Color(0, 0, 0, 0.3f), o - 1);
+        GameObject sh = Box(root.transform, "shadow", new Vector2(0, -0.45f), new Vector2(0.8f, 0.26f), new Color(0, 0, 0, 0.32f), o - 1);
+        sh.GetComponent<SpriteRenderer>().sprite = EllipseSprite(); // 타원형 그림자
         Box(v.transform, "shoeL", new Vector2(-0.12f, -0.4f), new Vector2(0.2f, 0.12f), shoes, o);
         Box(v.transform, "shoeR", new Vector2(0.12f, -0.4f), new Vector2(0.2f, 0.12f), shoes, o);
         Box(v.transform, "pants", new Vector2(0, -0.22f), new Vector2(0.4f, 0.3f), pants, o);

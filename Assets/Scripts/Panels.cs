@@ -308,6 +308,34 @@ public class AePanel : Panel
         }
     }
 
+    // 눈사람 (발밑 중심 x, 바닥 y)
+    static void DrawSnowman(float x, float bottom)
+    {
+        Color white = new Color(0.97f, 0.98f, 1f);
+        Color shade = new Color(0.82f, 0.87f, 0.96f);
+        UI.Ellipse(new Rect(x - 36, bottom - 8, 72, 14), new Color(0, 0, 0, 0.25f)); // 그림자
+        UI.Ellipse(new Rect(x - 31, bottom - 58, 62, 58), shade);
+        UI.Ellipse(new Rect(x - 29, bottom - 60, 58, 56), white);
+        UI.Ellipse(new Rect(x - 23, bottom - 96, 46, 44), shade);
+        UI.Ellipse(new Rect(x - 21, bottom - 98, 42, 42), white);
+        UI.Ellipse(new Rect(x - 17, bottom - 130, 34, 34), shade);
+        UI.Ellipse(new Rect(x - 16, bottom - 131, 32, 32), white);
+        // 눈, 코, 단추
+        UI.Ellipse(new Rect(x - 9, bottom - 121, 5, 5), new Color(0.1f, 0.1f, 0.14f));
+        UI.Ellipse(new Rect(x + 4, bottom - 121, 5, 5), new Color(0.1f, 0.1f, 0.14f));
+        UI.Fill(new Rect(x - 1, bottom - 114, 16, 4), new Color(0.98f, 0.55f, 0.15f));
+        UI.Ellipse(new Rect(x - 3, bottom - 86, 6, 6), new Color(0.1f, 0.1f, 0.14f));
+        UI.Ellipse(new Rect(x - 3, bottom - 72, 6, 6), new Color(0.1f, 0.1f, 0.14f));
+        UI.Ellipse(new Rect(x - 3, bottom - 40, 6, 6), new Color(0.1f, 0.1f, 0.14f));
+        // 막대 팔
+        UI.Fill(new Rect(x - 46, bottom - 82, 26, 3), new Color(0.43f, 0.27f, 0.2f));
+        UI.Fill(new Rect(x + 20, bottom - 82, 26, 3), new Color(0.43f, 0.27f, 0.2f));
+        // 모자
+        UI.Fill(new Rect(x - 18, bottom - 136, 36, 5), new Color(0.12f, 0.12f, 0.2f));
+        UI.Fill(new Rect(x - 11, bottom - 152, 22, 17), new Color(0.12f, 0.12f, 0.2f));
+        UI.Fill(new Rect(x - 11, bottom - 142, 22, 4), new Color(0.85f, 0.25f, 0.3f));
+    }
+
     public override void Draw(GameController g, float W, float H)
     {
         Rect w = Win(W, H, 1000, 560);
@@ -317,9 +345,7 @@ public class AePanel : Panel
         UI.Outline(prev, UI.Gray, 1.5f);
         float cx = prev.x + 60 + phase * (prev.width - 160);
         float cy = prev.y + 150 - Mathf.Abs(Mathf.Sin(phase * Mathf.PI * 6f)) * 60f;
-        UI.Fill(new Rect(cx, cy, 50, 70), new Color(0.2f, 0.19f, 0.24f));
-        UI.Fill(new Rect(cx + 6, cy - 34, 38, 36), new Color(0.98f, 0.84f, 0.7f));
-        UI.Fill(new Rect(cx + 2, cy - 42, 46, 14), new Color(0.43f, 0.27f, 0.23f));
+        DrawSnowman(cx + 25f, cy + 70f);
 
         Rect tl = new Rect(w.x + 40, w.y + 350, 920, 130);
         UI.Fill(tl, new Color(0.08f, 0.08f, 0.18f));
