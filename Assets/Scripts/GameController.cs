@@ -185,8 +185,9 @@ public class GameController : MonoBehaviour
     }
 
     // 발걸음: 걷는 동안 반복 재생, 멈추면 소리를 서서히 줄여 자연스럽게 끝낸다
-    AudioSource stepRoom, stepCorr;
-    float stepRoomVol, stepCorrVol;
+    AudioSource stepRoom, stepCorr, heart;   // heart: 침낭에 숨어 있을 때 심장 소리
+    float stepRoomVol, stepCorrVol, heartVol;
+    const float HeartMax = 0.8f;
     const float StepRoomMax = 1.0f, StepCorrMax = 0.6f;
     const float StepFadeIn = 0.08f, StepFadeOut = 0.35f;
 
@@ -215,6 +216,17 @@ public class GameController : MonoBehaviour
         stepCorrVol = Mathf.MoveTowards(stepCorrVol, tc, StepCorrMax / (tc > stepCorrVol ? StepFadeIn : StepFadeOut) * dt);
         DriveStep(stepRoom, stepRoomVol);
         DriveStep(stepCorr, stepCorrVol);
+
+        // 침낭 안: 심장 소리 (들어갈 때 서서히 커지고, 나올 때 서서히 사라진다)
+        if (heart == null) heart = MakeStep("Audio/Sfx/heartbeat");
+        float th = (hidden && state == State.Play) ? HeartMax : 0f;
+        heartVol = Mathf.MoveTowards(heartVol, th, HeartMax / (th > heartVol ? 0.4f : 0.5f) * dt);
+        if (heart.clip != null)
+        {
+            heart.volume = heartVol;
+            if (heartVol > 0.001f) { if (!heart.isPlaying) heart.Play(); }
+            else if (heart.isPlaying) heart.Stop();
+        }
     }
 
     void DriveStep(AudioSource a, float vol)
@@ -959,6 +971,13 @@ public class GameController : MonoBehaviour
         if (blackout && state == State.Play) UI.Fill(new Rect(0, 0, W, H), new Color(0, 0, 0, 0.66f));
         if (LowFocus && state == State.Play && !blackout)
             UI.Fill(new Rect(0, 0, W, H), new Color(0, 0, 0, Mathf.Lerp(0.4f, 0.78f, 1f - Mathf.Clamp01(focus / 30f))));
+
+        // 경비 아저씨 경고: 빨간 사이렌처럼 화면이 천천히 깜빡인다 (최대 불투명도 60%)
+        if (guardWarn && state == State.Play)
+        {
+            float pulse = 0.5f - 0.5f * Mathf.Cos(Time.time * Mathf.PI);   // 2초 주기
+            UI.Fill(new Rect(0, 0, W, H), new Color(1f, 0.05f, 0.05f, 0.6f * pulse));
+        }
 
         if (state == State.Play || state == State.Intro) DrawOverlays(W, H, s);
         DrawHud(W, H);
