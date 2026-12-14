@@ -254,6 +254,7 @@ public class ModelingPanel : Panel
                 {
                     drag = p;
                     grab = m - new Vector2(hr.x, hr.y);
+                    Sfx.Click();
                     e.Use();
                     break;
                 }
@@ -265,7 +266,7 @@ public class ModelingPanel : Panel
             Rect hr = Home(drag, w);
             // 파츠를 놓은 위치가 제자리와 거의 정확히 겹칠 때만 인정(자석 X). 아니면 원래 자리로 튕겨 돌아간다.
             Vector2 pos = m - grab;
-            if (Mathf.Abs(pos.x - t.x) <= 12f && Mathf.Abs(pos.y - t.y) <= 12f) drag.placed = true;
+            if (Mathf.Abs(pos.x - t.x) <= 12f && Mathf.Abs(pos.y - t.y) <= 12f) { drag.placed = true; Sfx.Click(); }
             drag = null;
             e.Use();
         }
@@ -504,12 +505,12 @@ public class ComicPanel : Panel
             for (int i = 0; i < 4 && dragCut < 0; i++)
             {
                 Rect r = SlotRect(w, i);
-                if (slot[i] >= 0 && r.Contains(m)) { dragCut = slot[i]; dragFrom = i; slot[i] = -1; grab = m - new Vector2(r.x, r.y); e.Use(); }
+                if (slot[i] >= 0 && r.Contains(m)) { dragCut = slot[i]; dragFrom = i; slot[i] = -1; grab = m - new Vector2(r.x, r.y); Sfx.Click(); e.Use(); }
             }
             for (int k = 0; k < 4 && dragCut < 0; k++)
             {
                 Rect r = HomeRect(w, k);
-                if (!InSlot(k) && r.Contains(m)) { dragCut = k; dragFrom = -1; grab = m - new Vector2(r.x, r.y); e.Use(); }
+                if (!InSlot(k) && r.Contains(m)) { dragCut = k; dragFrom = -1; grab = m - new Vector2(r.x, r.y); Sfx.Click(); e.Use(); }
             }
         }
 
@@ -524,6 +525,7 @@ public class ComicPanel : Panel
             }
             else
             {
+                Sfx.Click();
                 int other = slot[target];
                 slot[target] = dragCut;
                 if (other >= 0 && dragFrom >= 0) slot[dragFrom] = other;   // 칸끼리는 서로 교환

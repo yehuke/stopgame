@@ -184,6 +184,55 @@ public class GameController : MonoBehaviour
         }
     }
 
+    // 발걸음: 걷는 동안 반복 재생, 멈추면 소리를 서서히 줄여 자연스럽게 끝낸다
+    AudioSource stepRoom, stepCorr;
+    float stepRoomVol, stepCorrVol;
+    const float StepRoomMax = 1.0f, StepCorrMax = 0.6f;
+    const float StepFadeIn = 0.08f, StepFadeOut = 0.35f;
+
+    AudioSource MakeStep(string clipName)
+    {
+        AudioSource a = gameObject.AddComponent<AudioSource>();
+        a.clip = Resources.Load<AudioClip>(clipName);
+        a.loop = true;
+        a.playOnAwake = false;
+        a.volume = 0f;
+        return a;
+    }
+
+    void UpdateSteps(float dt)
+    {
+        if (stepRoom == null)
+        {
+            stepRoom = MakeStep("Audio/Sfx/room_steps");
+            stepCorr = MakeStep("Audio/Sfx/corr_steps");
+        }
+        bool walk = moving && panel == null && state == State.Play && !hidden;
+        bool inCorr = pos.x > 20f;
+        float tr = (walk && !inCorr) ? StepRoomMax : 0f;
+        float tc = (walk && inCorr) ? StepCorrMax : 0f;
+        stepRoomVol = Mathf.MoveTowards(stepRoomVol, tr, StepRoomMax / (tr > stepRoomVol ? StepFadeIn : StepFadeOut) * dt);
+        stepCorrVol = Mathf.MoveTowards(stepCorrVol, tc, StepCorrMax / (tc > stepCorrVol ? StepFadeIn : StepFadeOut) * dt);
+        DriveStep(stepRoom, stepRoomVol);
+        DriveStep(stepCorr, stepCorrVol);
+    }
+
+    void DriveStep(AudioSource a, float vol)
+    {
+        if (a == null || a.clip == null) return;
+        a.volume = vol;
+        a.pitch = LowFocus ? 0.7f : 1f;
+        if (vol > 0.001f) { if (!a.isPlaying) { a.time = UnityEngine.Random.value * Mathf.Max(0f, a.clip.length - 1f); a.Play(); } }
+        else if (a.isPlaying) a.Stop();
+    }
+
+    void StopSteps()
+    {
+        stepRoomVol = stepCorrVol = 0f;
+        if (stepRoom != null) stepRoom.Stop();
+        if (stepCorr != null) stepCorr.Stop();
+    }
+
     void Awake()
     {
         Application.targetFrameRate = 60;
@@ -496,6 +545,7 @@ public class GameController : MonoBehaviour
     public void Complete(int i)
     {
         done[i] = true;
+        Sfx.Success();
         if (i == 2) comicStep = 2;
         int n = 0;
         for (int k = 0; k < 4; k++) if (done[k]) n++;
@@ -534,6 +584,7 @@ public class GameController : MonoBehaviour
 
     void Teleport(float x, float y)
     {
+        Sfx.Door();
         pos = new Vector2(x, y);
         UpdateCamera();
         StartFade(0.9f); // 공간 이동 시 검은 화면에서 페이드 인
@@ -691,6 +742,7 @@ public class GameController : MonoBehaviour
                 break;
         }
         UpdateBgm(dt);
+        UpdateSteps(dt);
         pressed.Clear();
         clickPending = false;
     }

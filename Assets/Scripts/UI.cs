@@ -1,6 +1,31 @@
 using System.Collections.Generic;
 using UnityEngine;
 
+// 효과음(클릭, 미션 성공, 문): Resources/Audio/Sfx 의 클립을 한 곳에서 재생 (모든 소리의 크기가 비슷하도록 미리 맞춰 둠)
+public static class Sfx
+{
+    static AudioSource src;
+    static readonly Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>();
+
+    public static void Play(string name, float vol = 1f)
+    {
+        if (src == null)
+        {
+            GameObject go = new GameObject("Sfx");
+            Object.DontDestroyOnLoad(go);
+            src = go.AddComponent<AudioSource>();
+            src.playOnAwake = false;
+        }
+        AudioClip c;
+        if (!clips.TryGetValue(name, out c) || c == null) { c = Resources.Load<AudioClip>("Audio/Sfx/" + name); clips[name] = c; }
+        if (c != null) src.PlayOneShot(c, vol);
+    }
+
+    public static void Click() { Play("click", 0.9f); }
+    public static void Success() { Play("success", 0.9f); }
+    public static void Door() { Play("door", 0.9f); }
+}
+
 // OnGUI 기반 간단 UI 도우미 (한글 폰트는 OS 폰트를 사용)
 public static class UI
 {
@@ -125,6 +150,7 @@ public static class UI
         if (e.type == EventType.MouseDown && e.button == 0 && r.Contains(e.mousePosition))
         {
             e.Use();
+            Sfx.Click();
             return true;
         }
         return false;
