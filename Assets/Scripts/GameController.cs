@@ -743,7 +743,7 @@ public class GameController : MonoBehaviour
         }
 
         bool working = panel != null && panel.IsMission;
-        focus = Mathf.Max(0f, focus - (working ? 1.2f : 0.15f) * focusMul * dt);
+        focus = Mathf.Max(0f, focus - (working ? 2.0f : 0.26f) * focusMul * dt);
 
         TickPanel();
         if (state != State.Play) return;
@@ -809,7 +809,7 @@ public class GameController : MonoBehaviour
     {
         if (pos.x <= 20f) return;
         float px = (pos.x - CorrOffset.x) * 100f + 960f;
-        if (px < 500f) EndGame(EndKind.Dead);
+        if (px < 680f) EndGame(EndKind.Dead);   // 이미지가 어두워지기 시작하는 지점에 닿으면 즉사
     }
 
     Obj Nearest()
