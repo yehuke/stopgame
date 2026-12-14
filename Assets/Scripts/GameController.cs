@@ -87,7 +87,8 @@ public class GameController : MonoBehaviour
 
     // 맵 진입 시 검정 화면에서 서서히 밝아지는 페이드 인
     const float FadeTime = 1.6f;
-    float fadeLeft;
+    float fadeLeft, fadeLen = FadeTime;
+    void StartFade(float len) { fadeLen = len; fadeLeft = len; }
 
     // 플레이 중 반복 재생되는 배경음악
     AudioSource bgm;
@@ -111,7 +112,7 @@ public class GameController : MonoBehaviour
         BuildObjects();
         BuildEvents();
         UpdateCamera();
-        if (skipToPlay) { skipToPlay = false; state = State.Play; fadeLeft = FadeTime; StartBgm(); }
+        if (skipToPlay) { skipToPlay = false; state = State.Play; StartFade(FadeTime); StartBgm(); }
     }
 
     public bool Pressed(KeyCode k) { return pressed.Contains(k); }
@@ -430,6 +431,7 @@ public class GameController : MonoBehaviour
     {
         pos = new Vector2(x, y);
         UpdateCamera();
+        StartFade(0.9f); // 공간 이동 시 검은 화면에서 페이드 인
     }
 
     void ToggleHide()
@@ -574,7 +576,7 @@ public class GameController : MonoBehaviour
                 break;
             case State.Intro:
                 TickPanel();
-                if (panel == null) { state = State.Play; fadeLeft = FadeTime; StartBgm(); }
+                if (panel == null) { state = State.Play; StartFade(FadeTime); StartBgm(); }
                 break;
             case State.Play:
                 PlayUpdate(dt);
@@ -809,7 +811,7 @@ public class GameController : MonoBehaviour
 
         if (fadeLeft > 0f && state == State.Play)
         {
-            float a = Mathf.Clamp01(fadeLeft / FadeTime);
+            float a = Mathf.Clamp01(fadeLeft / fadeLen);
             UI.Fill(new Rect(0, 0, W, H), new Color(0, 0, 0, a * a * (3f - 2f * a)));
         }
     }
