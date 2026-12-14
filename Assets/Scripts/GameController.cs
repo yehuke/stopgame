@@ -34,6 +34,42 @@ public class GameController : MonoBehaviour
 
     Camera cam;
     Transform playerT, playerVis, guardT, guardVis;
+
+    // 주인공 걷기 스프라이트 (좌/우 6프레임 순환)
+    const int WalkFrames = 6;
+    const float WalkFrameTime = 0.09f;
+    Sprite[] walkR, walkL;
+    SpriteRenderer playerSr;
+    float walkT;
+    static readonly Vector2 PivotR = new Vector2(0.514f, 0.085f), PivotL = new Vector2(0.426f, 0.085f);
+
+    Sprite[] LoadWalk(string tag, Vector2 pivot)
+    {
+        Sprite[] arr = new Sprite[WalkFrames];
+        for (int i = 0; i < WalkFrames; i++)
+        {
+            Texture2D t = Resources.Load<Texture2D>("Art/Player/walk_" + tag + "_" + (i + 1));
+            if (t == null) return null;
+            arr[i] = Sprite.Create(t, new Rect(0, 0, t.width, t.height), pivot, 150f, 0, SpriteMeshType.FullRect);
+        }
+        return arr;
+    }
+
+    // 상자로 만든 임시 캐릭터를 걷기 스프라이트로 교체
+    void BuildPlayerSprite()
+    {
+        walkR = LoadWalk("r", PivotR);
+        walkL = LoadWalk("l", PivotL);
+        if (walkR == null || walkL == null) { walkR = walkL = null; return; }
+        for (int i = 0; i < playerVis.childCount; i++) playerVis.GetChild(i).gameObject.SetActive(false);
+        GameObject s = new GameObject("sprite");
+        s.transform.SetParent(playerVis, false);
+        s.transform.localPosition = new Vector3(0f, -0.44f, 0f);
+        playerSr = s.AddComponent<SpriteRenderer>();
+        playerSr.sortingOrder = 21;
+        playerSr.sprite = walkR[2];
+    }
+
     Vector2 pos = new Vector2(0f, -1.2f);
     bool facingLeft, moving;
 
@@ -248,6 +284,7 @@ public class GameController : MonoBehaviour
         playerT = MakeChar("Player", C(110, 70, 60), C(30, 28, 34), C(240, 190, 60), C(66, 100, 160), C(245, 235, 225), false, out playerVis);
         guardT = MakeChar("Guard", C(90, 90, 90), C(30, 44, 96), C(30, 44, 96), C(28, 30, 50), C(20, 20, 24), true, out guardVis);
         playerT.localScale = Vector3.one * 0.85f;
+        BuildPlayerSprite();
         guardT.localScale = Vector3.one * 0.85f;
         guardT.gameObject.SetActive(false);
     }
@@ -773,9 +810,21 @@ public class GameController : MonoBehaviour
     void UpdateVisuals(float dt)
     {
         playerT.position = new Vector3(pos.x, pos.y, 0f);
-        float bob = moving ? Mathf.Abs(Mathf.Sin(Time.time * 12f)) * 0.08f : 0f;
-        playerVis.localPosition = new Vector3(0, bob, 0);
-        playerVis.localScale = new Vector3(facingLeft ? -1f : 1f, 1f, 1f);
+        if (playerSr != null)
+        {
+            // 이동 중에는 걷기 프레임을 순환, 멈추면 서 있는 프레임(3번)
+            Sprite[] set = facingLeft ? walkL : walkR;
+            if (moving) { walkT += dt; playerSr.sprite = set[(int)(walkT / WalkFrameTime) % WalkFrames]; }
+            else { walkT = 0f; playerSr.sprite = set[2]; }
+            playerVis.localPosition = Vector3.zero;
+            playerVis.localScale = Vector3.one;
+        }
+        else
+        {
+            float bob = moving ? Mathf.Abs(Mathf.Sin(Time.time * 12f)) * 0.08f : 0f;
+            playerVis.localPosition = new Vector3(0, bob, 0);
+            playerVis.localScale = new Vector3(facingLeft ? -1f : 1f, 1f, 1f);
+        }
         if (guardT.gameObject.activeSelf)
             guardVis.localPosition = new Vector3(0, Mathf.Abs(Mathf.Sin(Time.time * 9f)) * 0.06f, 0);
         // 상호작용 가능한 아이템은 흰색 외곽선(약 2px)으로 표시
