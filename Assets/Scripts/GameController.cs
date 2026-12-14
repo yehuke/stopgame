@@ -67,7 +67,7 @@ public class GameController : MonoBehaviour
         s.transform.localPosition = new Vector3(0f, -0.44f, 0f);
         playerSr = s.AddComponent<SpriteRenderer>();
         playerSr.sortingOrder = 21;
-        playerSr.sprite = walkR[2];
+        playerSr.sprite = walkR[3];
     }
 
     Vector2 pos = new Vector2(0f, -1.2f);
@@ -840,7 +840,7 @@ public class GameController : MonoBehaviour
             // 이동 중에는 걷기 프레임을 순환, 멈추면 서 있는 프레임(3번)
             Sprite[] set = facingLeft ? walkL : walkR;
             if (moving) { walkT += dt; playerSr.sprite = set[(int)(walkT / WalkFrameTime) % WalkFrames]; }
-            else { walkT = 0f; playerSr.sprite = set[2]; }
+            else { walkT = 0f; playerSr.sprite = set[3]; }
             playerVis.localPosition = Vector3.zero;
             playerVis.localScale = Vector3.one;
         }
