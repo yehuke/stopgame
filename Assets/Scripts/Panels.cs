@@ -408,6 +408,7 @@ public class ComicPanel : Panel
     bool finished;      // 현재 단계 완료 여부
     float unlockT;      // 해금 연출 시간
     bool init;
+    Texture2D[] cutTex;   // 컷 이미지 1~4 (이야기 순서 = 파일 번호 순서)
 
     public override bool IsMission { get { return true; } }
 
@@ -418,7 +419,9 @@ public class ComicPanel : Panel
         if (!init)
         {
             init = true;
-            if (g.comicStep >= 1) { step = 2; msg = "STEP 02. 이야기의 흐름에 맞게 컷을 순서대로 눌러라."; }
+            cutTex = new Texture2D[4];
+            for (int k = 0; k < 4; k++) cutTex[k] = Resources.Load<Texture2D>("Art/Comic/cut" + (k + 1));
+            if (g.comicStep >= 1) { step = 2; msg = "STEP 02. 컷을 끌어다 이야기의 흐름에 맞게 순서대로 배치하라."; }
         }
 
         if (step == 1) { DrawUnlock(w); return; }
@@ -457,38 +460,96 @@ public class ComicPanel : Panel
         }
         else
         {
-            for (int i = 0; i < 4; i++)
+            DrawCuts(g, w);
+        }
+    }
+
+    // STEP 02: 컷을 끌어다 이야기 순서대로 칸에 배치 (파일 번호 1~4 = 정답 순서)
+    readonly int[] slot = { -1, -1, -1, -1 };   // 칸 i 에 들어 있는 컷 번호(-1: 비어 있음)
+    int dragCut = -1, dragFrom = -1;            // 들고 있는 컷, 출발한 칸(-1: 아래 대기 줄)
+    Vector2 grab;
+
+    static Rect SlotRect(Rect w, int i) { return new Rect(w.x + 60 + i * 220, w.y + 100, 200, 200); }
+    Rect HomeRect(Rect w, int cut)
+    {
+        int j = System.Array.IndexOf(order, cut);
+        return new Rect(w.x + 95 + j * 230, w.y + 335, 150, 150);
+    }
+
+    bool InSlot(int cut) { for (int i = 0; i < 4; i++) if (slot[i] == cut) return true; return false; }
+
+    void DrawCut(Rect r, int cut)
+    {
+        UI.Fill(r, Color.white);
+        if (cutTex != null && cutTex[cut] != null) GUI.DrawTexture(r, cutTex[cut], ScaleMode.ScaleToFit, true);
+        UI.Outline(r, new Color(0.15f, 0.2f, 0.9f), 3f);
+    }
+
+    void DrawCuts(GameController g, Rect w)
+    {
+        Event e = Event.current;
+        Vector2 m = e.mousePosition;
+
+        // 빈 칸
+        for (int i = 0; i < 4; i++)
+        {
+            Rect r = SlotRect(w, i);
+            UI.Fill(r, new Color(1, 1, 1, 0.07f));
+            UI.Outline(r, new Color(0.55f, 0.6f, 1f, 0.8f), 2f);
+        }
+
+        // 집기
+        if (e.type == EventType.MouseDown && e.button == 0 && !finished && dragCut < 0)
+        {
+            for (int i = 0; i < 4 && dragCut < 0; i++)
             {
-                Rect c = new Rect(w.x + 40 + i * 232, w.y + 130, 210, 230);
-                UI.Fill(c, new Color(0.93f, 0.94f, 1f));
-                UI.Outline(c, new Color(0.15f, 0.2f, 0.9f), 3f);
-                UI.Fill(new Rect(c.x + 20, c.y + 20, c.width - 40, 120), new Color(0.15f, 0.2f, 0.9f, 0.18f));
-                UI.Text(new Rect(c.x + 10, c.y + 150, c.width - 20, 60), story[order[i]], 20, UI.Ink, TextAnchor.MiddleCenter, true, true);
-                int at = clicked.IndexOf(order[i]);
-                if (at >= 0)
+                Rect r = SlotRect(w, i);
+                if (slot[i] >= 0 && r.Contains(m)) { dragCut = slot[i]; dragFrom = i; slot[i] = -1; grab = m - new Vector2(r.x, r.y); e.Use(); }
+            }
+            for (int k = 0; k < 4 && dragCut < 0; k++)
+            {
+                Rect r = HomeRect(w, k);
+                if (!InSlot(k) && r.Contains(m)) { dragCut = k; dragFrom = -1; grab = m - new Vector2(r.x, r.y); e.Use(); }
+            }
+        }
+
+        // 놓기
+        if (e.type == EventType.MouseUp && dragCut >= 0)
+        {
+            int target = -1;
+            for (int i = 0; i < 4; i++) if (SlotRect(w, i).Contains(m)) target = i;
+            if (target < 0)
+            {
+                if (dragFrom >= 0) slot[dragFrom] = dragCut;   // 엉뚱한 곳 -> 원래 자리로 튕겨 돌아감
+            }
+            else
+            {
+                int other = slot[target];
+                slot[target] = dragCut;
+                if (other >= 0 && dragFrom >= 0) slot[dragFrom] = other;   // 칸끼리는 서로 교환
+                bool full = true;
+                for (int i = 0; i < 4; i++) if (slot[i] < 0) full = false;
+                if (full)
                 {
-                    UI.Fill(new Rect(c.x + 8, c.y + 8, 36, 36), UI.Green);
-                    UI.Text(new Rect(c.x + 8, c.y + 8, 36, 36), (at + 1).ToString(), 22, UI.Ink, TextAnchor.MiddleCenter, true);
-                }
-                if (!finished && UI.Clicked(c) && at < 0)
-                {
-                    if (order[i] == clicked.Count)
-                    {
-                        clicked.Add(order[i]);
-                        if (clicked.Count == 4) { finished = true; msg = "이야기가 완성됐다!"; }
-                    }
-                    else
-                    {
-                        clicked.Clear();
-                        msg = "순서가 맞지 않다. 처음부터 다시!";
-                    }
+                    bool ok = true;
+                    for (int i = 0; i < 4; i++) if (slot[i] != i) ok = false;
+                    if (ok) { finished = true; msg = "이야기가 완성됐다!"; }
+                    else msg = "순서가 맞지 않다. 컷을 끌어서 다시 배치해보자.";
                 }
             }
-            if (finished && UI.Btn(new Rect(w.xMax - 260, w.yMax - 70, 220, 46), "과제 완료", 22))
-            {
-                g.Complete(2);
-                close = true;
-            }
+            dragCut = -1; dragFrom = -1;
+            e.Use();
+        }
+
+        // 그리기
+        for (int i = 0; i < 4; i++) if (slot[i] >= 0) DrawCut(SlotRect(w, i), slot[i]);
+        for (int k = 0; k < 4; k++) if (!InSlot(k) && k != dragCut) DrawCut(HomeRect(w, k), k);
+        if (dragCut >= 0) DrawCut(new Rect(m.x - grab.x, m.y - grab.y, 150, 150), dragCut);
+
+        if (finished && UI.Btn(new Rect(w.xMax - 260, w.yMax - 70, 220, 46), "과제 완료", 22))
+        {
+            g.Complete(2);
+            close = true;
         }
     }
 
@@ -518,7 +579,7 @@ public class ComicPanel : Panel
         if (open && UI.Btn(new Rect(w.xMax - 280, w.yMax - 70, 240, 46), "STEP 02 시작", 22))
         {
             step = 2;
-            msg = "STEP 02. 이야기의 흐름에 맞게 컷을 순서대로 눌러라.";
+            msg = "STEP 02. 컷을 끌어다 이야기의 흐름에 맞게 순서대로 배치하라.";
         }
     }
 
