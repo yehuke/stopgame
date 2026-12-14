@@ -90,19 +90,62 @@ public class GameController : MonoBehaviour
     float fadeLeft, fadeLen = FadeTime;
     void StartFade(float len) { fadeLen = len; fadeLeft = len; }
 
-    // 플레이 중 반복 재생되는 배경음악
-    AudioSource bgm;
+    // 플레이 중 반복 재생되는 배경음악: 과실 / 복도 곡을 서로 부드럽게 크로스페이드
+    AudioSource bgm, corrBgm;
+    float roomVol, corrVol;
+    const float BgmMax = 0.6f;
+    const float BgmFadeSec = 1.6f;
+
+    AudioSource MakeBgm(string clipName)
+    {
+        AudioSource a = gameObject.AddComponent<AudioSource>();
+        a.clip = Resources.Load<AudioClip>(clipName);
+        a.loop = true;
+        a.playOnAwake = false;
+        a.volume = 0f;
+        return a;
+    }
+
     void StartBgm()
     {
         if (bgm == null)
         {
-            bgm = gameObject.AddComponent<AudioSource>();
-            bgm.clip = Resources.Load<AudioClip>("Audio/CTRL_S");
-            bgm.loop = true;
-            bgm.playOnAwake = false;
-            bgm.volume = 0.6f;
+            bgm = MakeBgm("Audio/CTRL_S");
+            corrBgm = MakeBgm("Audio/CTRL_S_Corridor");
         }
+        roomVol = BgmMax;
+        corrVol = 0f;
+        bgm.volume = roomVol;
         if (bgm.clip != null && !bgm.isPlaying) bgm.Play();
+    }
+
+    void StopBgm()
+    {
+        if (bgm != null) bgm.Stop();
+        if (corrBgm != null) corrBgm.Stop();
+    }
+
+    // 복도에 있으면 복도 곡, 과실이면 과실 곡으로 서서히 전환
+    void UpdateBgm(float dt)
+    {
+        if (bgm == null || state != State.Play) return;
+        bool inCorrNow = pos.x > 20f;
+        float step = BgmMax / BgmFadeSec * dt;
+        roomVol = Mathf.MoveTowards(roomVol, inCorrNow ? 0f : BgmMax, step);
+        corrVol = Mathf.MoveTowards(corrVol, inCorrNow ? BgmMax : 0f, step);
+        bgm.volume = roomVol;
+        corrBgm.volume = corrVol;
+        // 복도 곡은 들어갈 때마다 처음부터, 과실 곡은 멈췄던 자리에서 이어서 재생
+        if (corrBgm.clip != null)
+        {
+            if (inCorrNow && !corrBgm.isPlaying) corrBgm.Play();
+            else if (!inCorrNow && corrVol <= 0.001f && corrBgm.isPlaying) corrBgm.Stop();
+        }
+        if (bgm.clip != null)
+        {
+            if (roomVol <= 0.001f) { if (bgm.isPlaying) bgm.Pause(); }
+            else if (!bgm.isPlaying) bgm.UnPause();
+        }
     }
 
     void Awake()
@@ -540,7 +583,7 @@ public class GameController : MonoBehaviour
         state = State.Ending;
         panel = null;
         StopAllCoroutines();
-        if (bgm != null) bgm.Stop();
+        StopBgm();
     }
 
     void Restart(bool toPlay)
@@ -585,6 +628,7 @@ public class GameController : MonoBehaviour
                 if (Pressed(KeyCode.R)) Restart(true);
                 break;
         }
+        UpdateBgm(dt);
         pressed.Clear();
         clickPending = false;
     }
