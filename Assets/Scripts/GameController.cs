@@ -964,7 +964,7 @@ public class GameController : MonoBehaviour
         {
             Rect hint = new Rect((W - 900) / 2, 18, 900, 44);
             UI.Fill(hint, new Color(0, 0, 0, 0.7f));
-            UI.Text(hint, "복도: SHIFT를 누른 채 이동!   어두운 복도 끝(공대 과방)은 즉사", 22, UI.Yellow, TextAnchor.MiddleCenter, true);
+            UI.Text(hint, "복도: SHIFT를 누른 채 이동!", 22, UI.Yellow, TextAnchor.MiddleCenter, true);
         }
         if (guardWarn)
         {
@@ -1072,7 +1072,7 @@ public class GameController : MonoBehaviour
         else if (endKind == EndKind.Dead)
         {
             title = "공대 과방에 닿았다";
-            body = "복도 끝 어두운 곳은 공대 과방이다. 닿는 순간 즉사...";
+            body = "이상한 냄새가 난다...\n공대 과방 근처로는 가면 안될 듯 하다.";
             col = UI.Red;
         }
         else
